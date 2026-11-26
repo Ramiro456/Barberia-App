@@ -87,8 +87,28 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = viewModel.nombre,
                 onValueChange = { viewModel.onNombreChange(it) },
-                label = { Text("Nombre y Apellido") },
-                placeholder = { Text("Aldo Roldan") },
+                label = { Text("Nombre") },
+                placeholder = { Text("Aldo") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "Icono Usuario",
+                        tint = textMuted
+                    )
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = outlinedFieldColors()
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            OutlinedTextField(
+                value = viewModel.apellido,
+                onValueChange = { viewModel.onApellidoChange(it) },
+                label = { Text("Apellido") },
+                placeholder = { Text("Roldan") },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Person,

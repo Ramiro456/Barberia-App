@@ -1,12 +1,17 @@
 package com.example.barberia_app.viewmodels
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.barberia_app.database.BarberiaDatabase
+import kotlinx.coroutines.launch
 
-class NewPasswordViewModel : ViewModel() {
-
+class NewPasswordViewModel(application: Application) : AndroidViewModel(application) {
+    private val usuarioDao = BarberiaDatabase.getInstance(application).usuarioDao()
     var email by mutableStateOf("")
         private set
 
@@ -33,9 +38,16 @@ class NewPasswordViewModel : ViewModel() {
             return
         }
 
-        // Acá iría la llamada al Repository / Firebase / API en el futuro
-        mensajeError = null
-        correoEnviado = true
+        viewModelScope.launch {
+            val usuario = usuarioDao.getByEmail(email.trim())
+            if (usuario != null) {
+                mensajeError = null
+                correoEnviado = true
+            } else {
+                mensajeError = "No existe una cuenta registrada con ese correo"
+                correoEnviado = false
+            }
+        }
     }
 
     fun resetearEstado() {
