@@ -8,24 +8,32 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.barberia_app.database.BarberiaDatabase
 import com.example.barberia_app.database.Entidades.Usuario
+import com.example.barberia_app.database.SesionManager
 import kotlinx.coroutines.launch
 
 class RegisterViewModel(application: Application) : AndroidViewModel(application){
     private val usuarioDao = BarberiaDatabase.getInstance(application).usuarioDao()
     var nombre by mutableStateOf("")
         private set
+    var nombreError by mutableStateOf<String?>(null)
+        private set
     var apellido by mutableStateOf("")
+        private set
+    var apellidoError by mutableStateOf<String?>(null)
         private set
     var email by mutableStateOf("")
         private set
+    var emailError by mutableStateOf<String?>(null)
+        private set
     var telefono by mutableStateOf("")
+        private set
+    var telefonoError by mutableStateOf<String?>(null)
         private set
     var password by mutableStateOf("")
         private set
-    var isPasswordVisibility by mutableStateOf(false)
+    var passwordError by mutableStateOf<String?>(null)
         private set
-
-    var errorMessage by mutableStateOf<String?>(null)
+    var isPasswordVisibility by mutableStateOf(false)
         private set
 
     //funcion que no permite presionar el boton si los campos estan vacios
@@ -38,51 +46,84 @@ class RegisterViewModel(application: Application) : AndroidViewModel(application
 
     fun onNombreChange(nuevoNombre: String){
         nombre = nuevoNombre
-        errorMessage = null
+        nombreError = null
     }
 
     fun onApellidoChange(nuevoApellido: String){
         apellido = nuevoApellido
-        errorMessage = null
+        apellidoError = null
     }
 
     fun onEmailChange(nuevoEmail: String){
         email = nuevoEmail
-        errorMessage = null
+        emailError = null
     }
 
     fun onTelefonoChange(nuevoTelefono: String){
         telefono = nuevoTelefono
-        errorMessage = null
+        telefonoError = null
     }
 
     fun onPasswordChange(nuevoPassword: String){
         password = nuevoPassword
-        errorMessage = null
+        passwordError = null
     }
 
     fun togglePasswordVisibility(){ //invierte el valor del "ojo" de la contraseña
         isPasswordVisibility = !isPasswordVisibility
     }
 
-    fun register(onSuccess: () -> Unit ){
-        if(isRegisterEnable){
-            viewModelScope.launch {
-                val existente = usuarioDao.getByEmail(email.trim())
-                if (existente != null) {
-                    errorMessage = "Ese correo ya está registrado"
-                } else {
-                    val nuevoUsuario = Usuario(
-                        nombre = nombre.trim(),
-                        apellido = apellido.trim(),
-                        email = email.trim(),
-                        telefono = telefono.trim(),
-                        password = password
-                    )
-                    usuarioDao.insert(nuevoUsuario)
-                    errorMessage = null
-                    onSuccess()
-                }
+    private fun validarCampos() : Boolean{
+        var esValido = true;
+
+        if (nombre.isBlank()) {
+            nombreError = "El nombre es obligatorio";
+            esValido = false
+        }
+        if (apellido.isBlank()) {
+            apellidoError = "El apellido es obligatorio";
+            esValido = false
+        }
+        if (email.isBlank()) {
+            emailError = "El correo electrónico es obligatorio";
+            esValido = false
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+            emailError = "Ingresá un correo válido"
+            esValido = false;
+        }
+        if (telefono.isBlank()) {
+            telefonoError = "El número de teléfono es obligatorio";
+            esValido = false
+        }
+        if (password.isBlank()) {
+            passwordError = "La contraseña es obligatoria";
+            esValido = false
+        } else if (password.length < 6 ) {
+            passwordError = "La contraseña debe tener al menos 6 caracteres"
+            esValido = false
+        }
+
+        return esValido
+    }
+
+    fun register(onSuccess: () -> Unit) {
+        if (!validarCampos()) return
+
+        viewModelScope.launch {
+            val existente = usuarioDao.getByEmail(email.trim())
+            if (existente != null) {
+                emailError = "Ese correo ya está registrado"
+            } else {
+                val nuevoUsuario = Usuario(
+                    nombre = nombre.trim(),
+                    apellido = apellido.trim(),
+                    email = email.trim(),
+                    telefono = telefono.trim(),
+                    password = password
+                )
+                usuarioDao.insert(nuevoUsuario)
+                SesionManager.usuarioActual = usuarioDao.getByEmail(email.trim())
+                onSuccess()
             }
         }
     }

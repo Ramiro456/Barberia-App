@@ -126,6 +126,7 @@ fun LoginScreen(
                         tint = textMuted
                     )
                 },
+                isError = viewModel.emailError != null,
                 singleLine = true, //impide que el usuario de saltos de linea
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
@@ -142,6 +143,8 @@ fun LoginScreen(
                     focusedPlaceholderColor = textMuted
                 )
             )
+
+            CampoErrorText(viewModel.emailError)
 
             //Espacio en blanco para separar verticalmente.
             Spacer(modifier = Modifier.height(16.dp))
@@ -166,6 +169,7 @@ fun LoginScreen(
                         Icon(imageVector = icon, contentDescription = "Alternar Visibilidad", tint = textMuted)
                     }
                 },
+                isError = viewModel.passwordError != null,
                 singleLine = true,
                 //si es visible muestra el texto tal cual, sino se lo reemplaza por puntitos
                 visualTransformation = if (viewModel.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(), //reemplaza las letras por ••••••••
@@ -184,6 +188,7 @@ fun LoginScreen(
                     focusedPlaceholderColor = textMuted
                 )
             )
+            CampoErrorText(viewModel.passwordError)
 
             // ¿Olvidaste tu contraseña?
             Row(
@@ -201,12 +206,22 @@ fun LoginScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            viewModel.errorMessage?.let { mensajeError ->
+                Text(
+                    text = mensajeError,
+                    color = androidx.compose.ui.graphics.Color(0xFFFF5252),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                )
+            }
 
             BarberButton(
                 text = "Iniciar Sesión",
                 onClick = {viewModel.login(onSucces = onLoginSucess) },
-                enabled = viewModel.email.isNotBlank() && viewModel.password.isNotBlank() //el boton estara activo solo si los campos no estan vacios
+                enabled = true
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -230,5 +245,19 @@ fun LoginScreen(
                 )
             }
         }
+    }
+}
+@Composable
+private fun CampoErrorText(mensaje: String?) {
+    if (mensaje != null) {
+        Text(
+            text = mensaje,
+            color = androidx.compose.ui.graphics.Color(0xFFFF5252),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, start = 4.dp)
+        )
     }
 }

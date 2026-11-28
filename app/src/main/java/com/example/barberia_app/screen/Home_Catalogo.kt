@@ -24,10 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +37,7 @@ import com.example.barberia_app.components.home.Categorias
 import com.example.barberia_app.components.home.PromoBanner
 import com.example.barberia_app.components.home.TarjetaServicio
 import com.example.barberia_app.components.Carrito
-import com.example.barberia_app.components.Nav
+import com.example.barberia_app.database.SesionManager
 
 import com.example.barberia_app.ui.theme.backgroundDark
 import com.example.barberia_app.ui.theme.goldPrimary
@@ -60,8 +56,7 @@ data class ServicioModel(
 
 @Composable
 fun Home_Catalogo(
-    //Aca deberia cargar el nombre del usuario
-    nombreUsuario: String = "Aldo",
+    nombreUsuario: String = SesionManager.usuarioActual?.nombre ?: "Invitado",
     viewModel: HomeViewModel = viewModel(),
     onNotificationClick: () -> Unit = {},
     onNavigateToTurnos: (List<ServicioModel>, Int) -> Unit = { _, _ -> }

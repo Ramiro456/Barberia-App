@@ -34,6 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -96,11 +98,13 @@ fun RegisterScreen(
                         tint = textMuted
                     )
                 },
+                isError = viewModel.nombreError != null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = outlinedFieldColors()
             )
+            CampoErrorText(viewModel.nombreError)
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -116,11 +120,13 @@ fun RegisterScreen(
                         tint = textMuted
                     )
                 },
+                isError = viewModel.apellidoError != null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = outlinedFieldColors()
             )
+            CampoErrorText(viewModel.apellidoError)
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -136,12 +142,14 @@ fun RegisterScreen(
                         tint = textMuted
                     )
                 },
+                isError = viewModel.emailError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = outlinedFieldColors()
             )
+            CampoErrorText(viewModel.emailError)
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -157,12 +165,14 @@ fun RegisterScreen(
                         tint = textMuted
                     )
                 },
+                isError = viewModel.telefonoError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = outlinedFieldColors()
             )
+            CampoErrorText(viewModel.telefonoError)
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -184,6 +194,7 @@ fun RegisterScreen(
                         Icon(imageVector = icon, contentDescription = "Alternar Visibilidad", tint = textMuted)
                     }
                 },
+                isError = viewModel.passwordError != null,
                 singleLine = true,
                 visualTransformation = if (viewModel.isPasswordVisibility) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -191,13 +202,14 @@ fun RegisterScreen(
                 shape = RoundedCornerShape(12.dp),
                 colors = outlinedFieldColors()
             )
+            CampoErrorText(viewModel.passwordError)
 
             Spacer(modifier = Modifier.height(24.dp))
 
             BarberButton(
                 text = "REGISTRARME",
                 onClick = { viewModel.register(onSuccess = onRegisterSuccess) },
-                enabled = viewModel.isRegisterEnable
+                enabled = true
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -272,3 +284,18 @@ private fun outlinedFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedTextColor = textWhite,
     focusedPlaceholderColor = textMuted
 )
+
+@Composable
+private fun CampoErrorText(mensaje: String?) {
+    if (mensaje != null) {
+        Text(
+            text = mensaje,
+            color = androidx.compose.ui.graphics.Color(0xFFFF5252),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, start = 4.dp)
+        )
+    }
+}

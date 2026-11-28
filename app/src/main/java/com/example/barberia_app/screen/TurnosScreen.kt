@@ -368,7 +368,14 @@ fun TurnosScreen(
                 .padding(16.dp)
         ) {
             Button(
-                onClick = { onConfirmarClick() },
+                onClick = {
+                    viewModel.confirmarTurno(
+                        servicios = servicioSeleccionados,
+                        montoTotal = totalMonto
+                    ) {
+                        onConfirmarClick()
+                    }
+                },
                 enabled = viewModel.horaSeleccionada != null,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = goldPrimary,
