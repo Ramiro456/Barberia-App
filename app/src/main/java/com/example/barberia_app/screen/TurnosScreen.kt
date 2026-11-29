@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,17 +45,56 @@ import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.TurnosViewModel
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.AlertDialog
 
 @Composable
 fun TurnosScreen(
     servicioSeleccionados: List<ServicioModel> = emptyList(),
-    totalMonto: Int = 15000,
+    totalMonto: Int = 0,
     viewModel: TurnosViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onConfirmarClick: () -> Unit = {}
 ) {
-    val montoFinal = if (totalMonto > 0) totalMonto else 15000
-    val listaServiciosFinal = if (servicioSeleccionados.isNotEmpty()) servicioSeleccionados else emptyList()
+    // Refresca barberos y horarios ocupados cada vez que se entra a la pantalla
+    LaunchedEffect(Unit) {
+        viewModel.cargarBarberosYDisponibilidad()
+    }
+
+    // Diálogo de confirmación de turno
+    if (viewModel.mostrarDialogoConfirmacion) {
+        AlertDialog(
+            onDismissRequest = { viewModel.cerrarDialogoConfirmacion(onConfirmarClick) },
+            containerColor = surfaseCard,
+            title = {
+                Text(
+                    text = "¡Turno Confirmado!",
+                    color = goldPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            },
+            text = {
+                Text(
+                    text = viewModel.resumenTurnoConfirmado,
+                    color = textWhite,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.cerrarDialogoConfirmacion(onConfirmarClick) }
+                ) {
+                    Text(
+                        text = "ACEPTAR",
+                        color = goldPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -101,12 +141,11 @@ fun TurnosScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             //Tarjeta de Servicios Seleccionados
-            val cantidadServicios =
-                if (servicioSeleccionados.isNotEmpty()) servicioSeleccionados.size else 2
+            val cantidadServicios = servicioSeleccionados.size
             val resumenTexto = if (servicioSeleccionados.isNotEmpty()) {
                 servicioSeleccionados.joinToString(" + ") { it.titulo }
             } else {
-                "Fade + Barba (75 min)"
+                "Seleccioná al menos un servicio desde Inicio"
             }
 
             Row(
@@ -118,9 +157,9 @@ fun TurnosScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "$cantidadServicios Servicios Seleccionados",
+                        text = if (cantidadServicios == 1) "1 Servicio Seleccionado" else "$cantidadServicios Servicios Seleccionados",
                         color = textWhite,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -132,7 +171,7 @@ fun TurnosScreen(
                     )
                 }
                 Text(
-                    text = "$totalMonto",
+                    text = "$$totalMonto",
                     color = goldPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -152,7 +191,7 @@ fun TurnosScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 viewModel.profesionales.forEach { pro ->
@@ -161,7 +200,7 @@ fun TurnosScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(100.dp)
+                            .height(112.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(surfaseCard)
                             .border(
@@ -170,10 +209,14 @@ fun TurnosScreen(
                                 shape = RoundedCornerShape(16.dp)
                             )
                             .clickable { viewModel.onProfesionalSelected(pro.id) }
-                            .padding(8.dp),
+                            .padding(horizontal = 4.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(36.dp)
@@ -203,13 +246,20 @@ fun TurnosScreen(
                             Text(
                                 text = pro.nombre,
                                 color = if (pro.esCualquiera && esSeleccionado) goldPrimary else textWhite,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 14.sp
                             )
                             Text(
                                 text = pro.rol,
                                 color = if (pro.esCualquiera && esSeleccionado) goldPrimary else textMuted,
-                                fontSize = 11.sp
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -231,7 +281,7 @@ fun TurnosScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Noviembre 2026",
+                    text = viewModel.diaSeleccionado.mesAnio,
                     color = textMuted,
                     fontSize = 13.sp
                 )
@@ -367,19 +417,19 @@ fun TurnosScreen(
                 .background(backgroundDark)
                 .padding(16.dp)
         ) {
+            val puedeConfirmar = viewModel.horaSeleccionada != null && servicioSeleccionados.isNotEmpty()
             Button(
                 onClick = {
                     viewModel.confirmarTurno(
                         servicios = servicioSeleccionados,
                         montoTotal = totalMonto
-                    ) {
-                        onConfirmarClick()
-                    }
+                    )
                 },
-                enabled = viewModel.horaSeleccionada != null,
+                enabled = puedeConfirmar,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = goldPrimary,
-                    disabledContentColor = surfaseCard
+                    disabledContainerColor = surfaseCard,
+                    disabledContentColor = textMuted
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -387,8 +437,12 @@ fun TurnosScreen(
                     .height(52.dp)
             ) {
                 Text(
-                    text = "CONFIRMAR RESERVA • $$totalMonto",
-                    color = backgroundDark,
+                    text = if (servicioSeleccionados.isEmpty()) {
+                        "SELECCIONÁ UN SERVICIO EN INICIO"
+                    } else {
+                        "CONFIRMAR RESERVA • $$totalMonto"
+                    },
+                    color = if (puedeConfirmar) backgroundDark else textMuted,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )

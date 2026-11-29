@@ -11,12 +11,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.barberia_app.database.BarberiaDatabase
 import com.example.barberia_app.database.Entidades.Servicio
+import com.example.barberia_app.remote.RetrofitClient
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
-    private val servicioDao = BarberiaDatabase.getInstance(application).servicioDao()
+    private val apiService = RetrofitClient.apiService
 
     var listaServicios by mutableStateOf<List<ServicioModel>>(emptyList())
         private set
@@ -31,28 +32,20 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun cargarServicios() {
         viewModelScope.launch {
-            var serviciosDb = servicioDao.getAll()
-
-            //Respaldo por si la tabla esta vacia se inserta el catalogo
-            if (serviciosDb.isEmpty()) {
-                servicioDao.insert(
-                    Servicio(titulo = "Corte Fade / Degradé", detalles = "45 min • Tijera y máquina", precio = 10000, categoria = "Cortes"),
-                    Servicio(titulo = "Corte Tradicional", detalles = "35 min • Solo tijera o máquina", precio = 7500, categoria = "Cortes"),
-                    Servicio(titulo = "Perfilado de Barba", detalles = "30 min • Navaja", precio = 5000, categoria = "Barba"),
-                    Servicio(titulo = "Corte + Barba Completo", detalles = "75 min • Servicio integral", precio = 14500, categoria = "Combos")
-                )
-                serviciosDb = servicioDao.getAll()
-            }
-
-            val formatoMoneda = NumberFormat.getIntegerInstance(Locale("es", "AR"))
-            listaServicios = serviciosDb.map { entidad ->
-                ServicioModel(
-                    id = entidad.idServicios.toString(),
-                    titulo = entidad.titulo,
-                    detalles = entidad.detalles,
-                    precio = "$${formatoMoneda.format(entidad.precio)}",
-                    categoria = entidad.categoria
-                )
+            try {
+                val serviciosApi = apiService.getServicios()
+                val formatoMoneda = NumberFormat.getIntegerInstance(Locale("es", "AR"))
+                listaServicios = serviciosApi.map { dto ->
+                    ServicioModel(
+                        id = dto.id.toString(),
+                        titulo = dto.titulo,
+                        detalles = dto.detalles,
+                        precio = "$${formatoMoneda.format(dto.precio)}",
+                        categoria = dto.categoria
+                    )
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
@@ -81,5 +74,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             serviciosSeleccionadosIds + servicioId
         }
+    }
+
+    fun limpiarSeleccion() {
+        serviciosSeleccionadosIds = emptySet()
     }
 }

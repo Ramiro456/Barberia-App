@@ -2,7 +2,6 @@ package com.example.barberia_app.viewmodels
 
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.ViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -11,9 +10,10 @@ import com.example.barberia_app.database.BarberiaDatabase
 import com.example.barberia_app.database.SesionManager
 import kotlinx.coroutines.launch
 import android.util.Patterns
+import com.example.barberia_app.remote.RetrofitClient
 
 class LoginViewModel(application: Application) : AndroidViewModel(application){//LoginViewModel hereda de AndroidViewModel
-    private val usuarioDao = BarberiaDatabase.getInstance(application).usuarioDao()
+private val apiService = RetrofitClient.apiService
     var email by mutableStateOf("") //estado donde se va a guardar el correo
         private set //con esto solo el ViewModel puede modificarlo, si la pantalla quiere modificarlo debe llamar a onEmailChange()
     var emailError by mutableStateOf<String?>(null)
@@ -64,16 +64,22 @@ class LoginViewModel(application: Application) : AndroidViewModel(application){/
     }
 
     fun login(onSucces: () -> Unit){ //funcion que se va a ejecutar cuando se presione el boton de iniciar sesion
-        if(!validarCampos()){
-            viewModelScope.launch {
-                val usuario = usuarioDao.login(email.trim(), password)
-                if (usuario != null) {
-                    SesionManager.usuarioActual = usuario
-                    errorMessage = null
-                    onSucces()
+        if(!validarCampos()) return
+        viewModelScope.launch {
+            try {
+                val usuarioDto = apiService.login(email.trim(), password)
+                SesionManager.usuarioActual = usuarioDto.toEntity()
+                errorMessage = null
+                onSucces()
+            } catch (e: retrofit2.HttpException) {
+                errorMessage = if (e.code() == 404) {
+                    "Correo o contraseña incorrectos"
                 } else {
-                    errorMessage = "Correo o contraseña incorrectos"
+                    "Error del servidor (${e.code()})"
                 }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                errorMessage = "Error: ${e.javaClass.simpleName} - ${e.localizedMessage}"
             }
         }
     }

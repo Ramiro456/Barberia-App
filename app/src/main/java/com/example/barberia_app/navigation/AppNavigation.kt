@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import com.example.barberia_app.components.Nav
@@ -21,11 +22,13 @@ import com.example.barberia_app.screen.ServicioModel
 import com.example.barberia_app.screen.TurnosScreen
 import com.example.barberia_app.screen.UbicacionScreen
 import com.example.barberia_app.screen.NewPasswordScreen
+import com.example.barberia_app.viewmodels.HomeViewModel
 
 @Composable
 fun AppNavigation() {
     val backStack = remember { mutableStateListOf<BarberRoute>(BarberRoute.Login) }
     val currentRoute = backStack.lastOrNull()
+    val homeViewModel: HomeViewModel = viewModel()
 
     var serviciosSeleccionadosParaTurno by remember { mutableStateOf<List<ServicioModel>>(emptyList()) }
     var totalMontoParaTurno by remember { mutableStateOf(0) }
@@ -94,6 +97,7 @@ fun AppNavigation() {
                         onConfirmarClick = {
                             serviciosSeleccionadosParaTurno = emptyList()
                             totalMontoParaTurno = 0
+                            homeViewModel.limpiarSeleccion()
                             backStack.clear()
                             backStack.add(BarberRoute.Home)
                         }
@@ -125,7 +129,7 @@ fun AppNavigation() {
             }
         }
 
-        if (currentRoute !is BarberRoute.Login && currentRoute !is BarberRoute.Register && currentRoute !is BarberRoute.NewPassword) {
+        if (currentRoute !is BarberRoute.Login && currentRoute !is BarberRoute.Register && currentRoute !is BarberRoute.NewPassword && currentRoute !is BarberRoute.Turnos) {
             Nav(
                 rutaActual = when (currentRoute) {
                     is BarberRoute.Turnos -> "turnos"

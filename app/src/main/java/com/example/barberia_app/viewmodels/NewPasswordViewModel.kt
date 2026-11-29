@@ -8,10 +8,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.barberia_app.database.BarberiaDatabase
+import com.example.barberia_app.remote.RetrofitClient
 import kotlinx.coroutines.launch
 
 class NewPasswordViewModel(application: Application) : AndroidViewModel(application) {
-    private val usuarioDao = BarberiaDatabase.getInstance(application).usuarioDao()
+    private val apiService = RetrofitClient.apiService
     var email by mutableStateOf("")
         private set
 
@@ -39,12 +40,17 @@ class NewPasswordViewModel(application: Application) : AndroidViewModel(applicat
         }
 
         viewModelScope.launch {
-            val usuario = usuarioDao.getByEmail(email.trim())
-            if (usuario != null) {
-                mensajeError = null
-                correoEnviado = true
-            } else {
-                mensajeError = "No existe una cuenta registrada con ese correo"
+            try {
+                val existe = apiService.recoverPassword(mapOf("email" to email.trim()))
+                if (existe) {
+                    mensajeError = null
+                    correoEnviado = true
+                } else {
+                    mensajeError = "No existe una cuenta registrada con ese correo"
+                    correoEnviado = false
+                }
+            } catch (e: Exception) {
+                mensajeError = "No se pudo conectar con el servidor"
                 correoEnviado = false
             }
         }

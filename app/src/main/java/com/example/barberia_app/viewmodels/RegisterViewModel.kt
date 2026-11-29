@@ -9,10 +9,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.barberia_app.database.BarberiaDatabase
 import com.example.barberia_app.database.Entidades.Usuario
 import com.example.barberia_app.database.SesionManager
+import com.example.barberia_app.remote.RetrofitClient
+import com.example.barberia_app.remote.model.UsuarioDto
 import kotlinx.coroutines.launch
 
 class RegisterViewModel(application: Application) : AndroidViewModel(application){
-    private val usuarioDao = BarberiaDatabase.getInstance(application).usuarioDao()
+    private val apiService = RetrofitClient.apiService
     var nombre by mutableStateOf("")
         private set
     var nombreError by mutableStateOf<String?>(null)
@@ -110,20 +112,26 @@ class RegisterViewModel(application: Application) : AndroidViewModel(application
         if (!validarCampos()) return
 
         viewModelScope.launch {
-            val existente = usuarioDao.getByEmail(email.trim())
-            if (existente != null) {
-                emailError = "Ese correo ya está registrado"
-            } else {
-                val nuevoUsuario = Usuario(
+            try {
+                val nuevoDto = UsuarioDto(
                     nombre = nombre.trim(),
                     apellido = apellido.trim(),
                     email = email.trim(),
                     telefono = telefono.trim(),
                     password = password
                 )
-                usuarioDao.insert(nuevoUsuario)
-                SesionManager.usuarioActual = usuarioDao.getByEmail(email.trim())
+                val creado = apiService.registerUser(nuevoDto)
+                SesionManager.usuarioActual = creado.toEntity()
                 onSuccess()
+            } catch (e: retrofit2.HttpException) {
+                if (e.code() == 409 || e.code() == 400) {
+                    emailError = "Ese correo ya está registrado o los datos son inválidos"
+                } else {
+                    emailError = "Error del servidor (${e.code()})"
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                emailError = "Error: ${e.javaClass.simpleName} - ${e.localizedMessage}"
             }
         }
     }

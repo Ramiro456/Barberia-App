@@ -10,13 +10,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.barberia_app.database.BarberiaDatabase
 import com.example.barberia_app.database.Entidades.Turno
 import com.example.barberia_app.database.SesionManager
+import com.example.barberia_app.remote.RetrofitClient
 import kotlinx.coroutines.launch
 import kotlin.collections.emptyMap
 
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
-    private val db = BarberiaDatabase.getInstance(application)
-    private val turnoDao = db.turnoDao()
-    private val barberoDao = db.barberoDao()
+    private val apiService = RetrofitClient.apiService
 
     var nombreUsuario by mutableStateOf("Invitado")
         private set
@@ -45,15 +44,21 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     fun cargarDatosPerfil() {
         val usuario = SesionManager.usuarioActual
-        if(usuario != null){
+        if (usuario != null) {
             nombreUsuario = "${usuario.nombre} ${usuario.apellido}".trim()
             emailUsuario = usuario.email
             telefono = usuario.telefono
 
             viewModelScope.launch {
-                val barberos = barberoDao.getAll()
-                nombresBarberos = barberos.associate { it.idBarberos to it.nombre }
-                listaTurnos = turnoDao.getTurnosByUsuario(usuario.idUsuarios)
+                try {
+                    val barberos = apiService.getBarberos()
+                    nombresBarberos = barberos.associate { it.id to it.nombre }
+
+                    val turnosDto = apiService.getTurnosByUsuario(usuario.idUsuarios)
+                    listaTurnos = turnosDto.map { it.toEntity() }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
     }
@@ -61,11 +66,14 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         recordatoriosWhatsApp = activo
     }
 
-    fun cancelarTurno(turno: Turno){
+    fun cancelarTurno(turno: Turno) {
         viewModelScope.launch {
-            val turnoCancelado = turno.copy(estado = "Cancelado")
-            turnoDao.update(turnoCancelado)
-            cargarDatosPerfil()
+            try {
+                apiService.cancelarTurno(turno.idTurnos)
+                cargarDatosPerfil()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
