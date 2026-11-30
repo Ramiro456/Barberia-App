@@ -30,6 +30,8 @@ private val apiService = RetrofitClient.apiService
     val isLoginEnabled: Boolean //funcion para devolver los valores si no están vacíos
         get() = email.isNotBlank() && password.isNotBlank()
 
+    var recordarSesion by mutableStateOf(false)
+
     fun onEmailChange(newEmail: String){ //funcion puente entre la pantalla y el ViewModel, sirve para cambiar el contenido de la variable
         email = newEmail
         emailError = null
@@ -63,12 +65,20 @@ private val apiService = RetrofitClient.apiService
         return esValido
     }
 
-    fun login(onSucces: () -> Unit){ //funcion que se va a ejecutar cuando se presione el boton de iniciar sesion
-        if(!validarCampos()) return
+    fun login(onSucces: () -> Unit) {
+        if (!validarCampos()) return
         viewModelScope.launch {
             try {
                 val usuarioDto = apiService.login(email.trim(), password)
-                SesionManager.usuarioActual = usuarioDto.toEntity()
+                val usuarioEntidad = usuarioDto.toEntity()
+
+                val dao = BarberiaDatabase.getInstance(getApplication()).usuarioDao()
+                dao.deleteAll()
+                if (recordarSesion) {
+                    dao.insert(usuarioEntidad)
+                }
+
+                SesionManager.usuarioActual = usuarioEntidad
                 errorMessage = null
                 onSucces()
             } catch (e: retrofit2.HttpException) {

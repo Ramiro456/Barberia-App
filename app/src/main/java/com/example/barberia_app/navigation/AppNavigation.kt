@@ -14,6 +14,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import com.example.barberia_app.components.Nav
+import com.example.barberia_app.database.BarberiaDatabase
+import com.example.barberia_app.database.SesionManager
 import com.example.barberia_app.screen.Home_Catalogo
 import com.example.barberia_app.screen.LoginScreen
 import com.example.barberia_app.screen.ProfileScreen
@@ -23,6 +25,7 @@ import com.example.barberia_app.screen.TurnosScreen
 import com.example.barberia_app.screen.UbicacionScreen
 import com.example.barberia_app.screen.NewPasswordScreen
 import com.example.barberia_app.viewmodels.HomeViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavigation() {
@@ -32,6 +35,21 @@ fun AppNavigation() {
 
     var serviciosSeleccionadosParaTurno by remember { mutableStateOf<List<ServicioModel>>(emptyList()) }
     var totalMontoParaTurno by remember { mutableStateOf(0) }
+
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val usuarioGuardado = BarberiaDatabase.getInstance(context)
+            .usuarioDao()
+            .getSesionActiva()
+
+        if (usuarioGuardado != null) {
+            SesionManager.usuarioActual = usuarioGuardado
+            backStack.clear()
+            backStack.add(BarberRoute.Home)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         NavDisplay(
@@ -111,8 +129,12 @@ fun AppNavigation() {
                 is BarberRoute.Perfil -> NavEntry<BarberRoute>(key = route) {
                     ProfileScreen(
                         onLogoutClick = {
-                            backStack.clear()
-                            backStack.add(BarberRoute.Login)
+                            scope.launch {
+                                BarberiaDatabase.getInstance(context).usuarioDao().deleteAll()
+                                SesionManager.cerrarSesion()
+                                backStack.clear()
+                                backStack.add(BarberRoute.Login)
+                            }
                         }
                     )
                 }

@@ -26,22 +26,26 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,6 +61,20 @@ import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.HorarioViewModel
 import com.example.barberia_app.viewmodels.UbicacionViewModel
 import com.google.android.gms.location.LocationServices
+import io.github.dellisd.spatialk.geojson.Feature
+import io.github.dellisd.spatialk.geojson.Point
+import io.github.dellisd.spatialk.geojson.Position
+import kotlinx.coroutines.launch
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.rememberCameraState
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expressions.dsl.image
+import org.maplibre.compose.expressions.value.SymbolAnchor
+import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.style.BaseStyle
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -135,21 +153,74 @@ fun UbicacionScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Recuadro del Mapa con Pin
+            // Mapa con MapLibre
+            // Coordenadas exactas de Av. Belgrano Sur 1420, Santiago del Estero (Longitud, Latitud)
+            val barberiaPos = remember { Position(longitude = -64.25394568458437, latitude = -27.79865962649551) }
+            val cameraState = rememberCameraState(
+                firstPosition = CameraPosition(
+                    target = barberiaPos,
+                    zoom = 16.0
+                )
+            )
+            val coroutineScope = rememberCoroutineScope()
+            val pinPainter = rememberVectorPainter(Icons.Default.LocationOn)
+
+            // Mapa interactivo con marcador anclado a las coordenadas reales
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(170.dp)
+                    .height(220.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF1E2229)),
-                contentAlignment = Alignment.Center
+                    .background(Color(0xFF1E2229))
             ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = "Ubicación de la barbería",
-                    tint = goldPrimary,
-                    modifier = Modifier.size(44.dp)
-                )
+                MaplibreMap(
+                    modifier = Modifier.fillMaxSize(),
+                    baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
+                    cameraState = cameraState
+                ) {
+                    val barberiaSource = rememberGeoJsonSource(
+                        data = GeoJsonData.Features(
+                            Feature(geometry = Point(barberiaPos))
+                        )
+                    )
+
+                    CircleLayer(
+                        id = "barberia-pin",
+                        source = barberiaSource,
+                        radius = const(9.dp),
+                        color = const(goldPrimary),
+                        strokeWidth = const(3.dp),
+                        strokeColor = const(backgroundDark)
+                    )
+                }
+
+                // Botón opcional para volver a centrar si el usuario mueve el mapa
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = backgroundDark.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, Color(0xFF333333))
+                ) {
+                    IconButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                cameraState.animateTo(
+                                    CameraPosition(target = barberiaPos, zoom = 16.0)
+                                )
+                            }
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MyLocation,
+                            contentDescription = "Centrar en la barbería",
+                            tint = goldPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))

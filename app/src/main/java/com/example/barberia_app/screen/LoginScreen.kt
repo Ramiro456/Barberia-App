@@ -22,13 +22,11 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +40,6 @@ import com.example.barberia_app.ui.theme.goldPrimary
 import com.example.barberia_app.ui.theme.surfaseCard
 import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
-import androidx.compose.runtime.setValue
 import com.example.barberia_app.components.BarberButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +48,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.barberia_app.R
 import com.example.barberia_app.viewmodels.LoginViewModel
+import androidx.compose.material3.Checkbox
 
 @Composable
 fun LoginScreen(
@@ -189,6 +187,29 @@ fun LoginScreen(
                 )
             )
             CampoErrorText(viewModel.passwordError)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = viewModel.recordarSesion,
+                    onCheckedChange = { viewModel.recordarSesion = it },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = goldPrimary,
+                        uncheckedColor = textMuted,
+                        checkmarkColor = backgroundDark
+                    )
+                )
+                Text(
+                    text = "Recordar sesión",
+                    color = textMuted,
+                    fontSize = 13.sp,
+                    modifier = Modifier.clickable {
+                        viewModel.recordarSesion = !viewModel.recordarSesion
+                    }
+                )
+            }
 
             // ¿Olvidaste tu contraseña?
             Row(

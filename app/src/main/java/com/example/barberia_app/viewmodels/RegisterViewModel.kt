@@ -121,7 +121,13 @@ class RegisterViewModel(application: Application) : AndroidViewModel(application
                     password = password
                 )
                 val creado = apiService.registerUser(nuevoDto)
-                SesionManager.usuarioActual = creado.toEntity()
+                val usuarioEntidad = creado.toEntity()
+
+                val dao = BarberiaDatabase.getInstance(getApplication()).usuarioDao()
+                dao.deleteAll()
+                dao.insert(usuarioEntidad)
+
+                SesionManager.usuarioActual = usuarioEntidad
                 onSuccess()
             } catch (e: retrofit2.HttpException) {
                 if (e.code() == 409 || e.code() == 400) {
