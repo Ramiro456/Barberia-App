@@ -12,6 +12,12 @@ import com.example.barberia_app.screen.ServicioModel
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
+import android.content.Context
+import com.example.barberia_app.database.SesionManager
+import com.example.barberia_app.model.NotificacionUi
+import com.example.barberia_app.model.TipoNotificacion
+import java.text.SimpleDateFormat
+import java.util.Date
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val apiService = RetrofitClient.apiService
@@ -28,9 +34,147 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     var promoAplicada by mutableStateOf(false)
         private set
 
+    private val prefsNotificaciones = application.getSharedPreferences(
+        "notificaciones_leidas_prefs",
+        Context.MODE_PRIVATE
+    )
+
+    var notificaciones by mutableStateOf<List<NotificacionUi>>(emptyList())
+        private set
+
+    val cantidadSinLeer: Int
+        get() = notificaciones.count { !it.leida }
+
     init {
         cargarServicios()
         cargarPromocionActiva()
+        cargarNotificacionesUsuario()
+    }
+
+    fun cargarNotificacionesUsuario() {
+        val usuario = SesionManager.usuarioActual ?: return
+
+        viewModelScope.launch {
+            val userKey = usuario.idUsuarios
+            val idsLeidos = prefsNotificaciones.getStringSet(
+                "leidas_$userKey",
+                emptySet()
+            ) ?: emptySet()
+
+            fun obtenerTimestampLlegada(idNotif: String): Long {
+                val prefKey = "ts_${userKey}_$idNotif"
+                val guardado = prefsNotificaciones.getLong(prefKey, 0L)
+                return if (guardado > 0L) {
+                    guardado
+                } else {
+                    val ahora = System.currentTimeMillis()
+                    prefsNotificaciones.edit().putLong(prefKey, ahora).apply()
+                    ahora
+                }
+            }
+
+            val formatoLlegada = SimpleDateFormat("dd/MM • HH:mm", Locale("es", "AR"))
+            val listaConTiempo = mutableListOf<Pair<Long, NotificacionUi>>()
+
+            // 1. Eventos de Lista de Espera
+            try {
+                val listaEspera = apiService.obtenerListaEsperaUsuario(usuario.email)
+                listaEspera.forEach { item ->
+                    val itemId = item.id ?: return@forEach
+                    when {
+                        item.estado.equals("TURNO_LIBERADO", ignoreCase = true) -> {
+                            val idNotif = "espera_libre_$itemId"
+                            val ts = obtenerTimestampLlegada(idNotif)
+                            listaConTiempo.add(
+                                ts to NotificacionUi(
+                                    id = idNotif,
+                                    titulo = "¡Turno libre disponible!",
+                                    descripcion = "Cupo para ${item.servicios} con ${item.profesional}.",
+                                    fechaHora = "${item.fechaPreferida} - ${item.horaLiberada ?: "Horario disponible"}",
+                                    fechaLlegada = formatoLlegada.format(Date(ts)),
+                                    tipo = TipoNotificacion.TURNO_LIBRE,
+                                    leida = idsLeidos.contains(idNotif)
+                                )
+                            )
+                        }
+                        item.estado.equals("EN_ESPERA", ignoreCase = true) -> {
+                            val idNotif = "espera_activa_$itemId"
+                            val ts = obtenerTimestampLlegada(idNotif)
+                            listaConTiempo.add(
+                                ts to NotificacionUi(
+                                    id = idNotif,
+                                    titulo = "En lista de espera",
+                                    descripcion = "Buscando lugar para ${item.servicios} (${item.franjaHoraria}) con ${item.profesional}.",
+                                    fechaHora = item.fechaPreferida,
+                                    fechaLlegada = formatoLlegada.format(Date(ts)),
+                                    tipo = TipoNotificacion.EN_ESPERA,
+                                    leida = idsLeidos.contains(idNotif)
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            // 2. Eventos de Turnos (Confirmados y Cancelados)
+            try {
+                val turnos = apiService.getTurnosByUsuario(userKey)
+                turnos.forEach { turno ->
+                    when {
+                        turno.estado.equals("Confirmado", ignoreCase = true) -> {
+                            val idNotif = "turno_conf_${turno.id}"
+                            val ts = obtenerTimestampLlegada(idNotif)
+                            listaConTiempo.add(
+                                ts to NotificacionUi(
+                                    id = idNotif,
+                                    titulo = "Turno confirmado",
+                                    descripcion = "${turno.servicioDescripcion} • $${turno.montoTotal}",
+                                    fechaHora = "${turno.fecha} - ${turno.hora} hs",
+                                    fechaLlegada = formatoLlegada.format(Date(ts)),
+                                    tipo = TipoNotificacion.TURNO_CONFIRMADO,
+                                    leida = idsLeidos.contains(idNotif)
+                                )
+                            )
+                        }
+                        turno.estado.equals("Cancelado", ignoreCase = true) -> {
+                            val idNotif = "turno_canc_${turno.id}"
+                            val ts = obtenerTimestampLlegada(idNotif)
+                            listaConTiempo.add(
+                                ts to NotificacionUi(
+                                    id = idNotif,
+                                    titulo = "Turno cancelado",
+                                    descripcion = "Se canceló tu reserva de ${turno.servicioDescripcion}.",
+                                    fechaHora = "${turno.fecha} - ${turno.hora} hs",
+                                    fechaLlegada = formatoLlegada.format(Date(ts)),
+                                    tipo = TipoNotificacion.TURNO_CANCELADO,
+                                    leida = idsLeidos.contains(idNotif)
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            notificaciones = listaConTiempo
+                .sortedWith(
+                    compareByDescending<Pair<Long, NotificacionUi>> { it.first }
+                        .thenByDescending { it.second.id }
+                )
+                .map { it.second }
+        }
+    }
+
+    fun marcarTodasComoLeidas() {
+        val usuario = SesionManager.usuarioActual ?: return
+        val nuevosIds = notificaciones.map { it.id }.toSet()
+        prefsNotificaciones.edit()
+            .putStringSet("leidas_${usuario.idUsuarios}", nuevosIds)
+            .apply()
+        notificaciones = notificaciones.map { it.copy(leida = true) }
     }
 
     fun cargarServicios() {

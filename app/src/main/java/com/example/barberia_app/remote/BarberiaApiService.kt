@@ -77,4 +77,10 @@ interface BarberiaApiService {
     // Promociones
     @GET("promociones/activa")
     suspend fun getPromocionActiva(): retrofit2.Response<PromocionDto>
+
+    @PUT("users/{id}")
+    suspend fun updateUser(
+        @Path("id") id: Int,
+        @Body usuario: UsuarioDto
+    ): UsuarioDto
 }

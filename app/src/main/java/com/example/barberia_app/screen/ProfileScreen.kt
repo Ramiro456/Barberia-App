@@ -3,6 +3,7 @@ package com.example.barberia_app.screen
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,22 +28,33 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.barberia_app.components.ProfileMenuItem
+import com.example.barberia_app.database.SesionManager
 import com.example.barberia_app.ui.theme.backgroundDark
 import com.example.barberia_app.ui.theme.goldPrimary
 import com.example.barberia_app.ui.theme.surfaseCard
@@ -50,6 +62,7 @@ import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.ProfileViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel(),
@@ -59,6 +72,16 @@ fun ProfileScreen(
     onTerminosClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
+    var mostrarModalDatos by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.cargarDatosPerfil()
+    }
+
+    val colorBadgeFondo = if (viewModel.esClienteFrecuente) Color(0xFF2B2414) else Color(0xFF222222)
+    val colorBadgeBorde = if (viewModel.esClienteFrecuente) Color(0xFF4A3B18) else Color(0xFF383838)
+    val colorBadgeTexto = if (viewModel.esClienteFrecuente) goldPrimary else textMuted
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -68,7 +91,6 @@ fun ProfileScreen(
     ) {
         Spacer(modifier = Modifier.height(50.dp))
 
-        // Título
         Text(
             text = "Mi Perfil",
             color = textWhite,
@@ -123,12 +145,12 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = Color(0xFF2B2414),
-                        border = BorderStroke(1.dp, Color(0xFF4A3B18))
+                        color = colorBadgeFondo,
+                        border = BorderStroke(1.dp, colorBadgeBorde)
                     ) {
                         Text(
-                            text = "Cliente Frecuente",
-                            color = goldPrimary,
+                            text = viewModel.etiquetaCategoriaCliente,
+                            color = colorBadgeTexto,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -150,7 +172,11 @@ fun ProfileScreen(
                 ProfileMenuItem(
                     icon = Icons.Default.Person,
                     titulo = "Datos personales",
-                    onClick = onDatosPersonalesClick
+                    onClick = {
+                        viewModel.limpiarMensaje()
+                        mostrarModalDatos = true
+                        onDatosPersonalesClick()
+                    }
                 )
 
                 HorizontalDivider(
@@ -158,7 +184,6 @@ fun ProfileScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
-                // Opción con Switch
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -245,9 +270,8 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Botón Cerrar Sesión
         Button(
-            onClick = onLogoutClick,
+            onClick = { viewModel.cerrarSesion(onLogoutClick) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
@@ -264,7 +288,127 @@ fun ProfileScreen(
             )
         }
 
-        // Espacio para que el Nav inferior no tape el botón
         Spacer(modifier = Modifier.height(100.dp))
+    }
+
+    if (mostrarModalDatos) {
+        val usuario = SesionManager.usuarioActual
+        var nombre by remember { mutableStateOf(usuario?.nombre ?: "") }
+        var apellido by remember { mutableStateOf(usuario?.apellido ?: "") }
+        var email by remember { mutableStateOf(usuario?.email ?: "") }
+        var telefonoEdit by remember { mutableStateOf(usuario?.telefono ?: "") }
+        var nuevaPassword by remember { mutableStateOf("") }
+
+        val fieldColors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = goldPrimary,
+            unfocusedBorderColor = Color(0xFF333333),
+            focusedTextColor = textWhite,
+            unfocusedTextColor = textWhite,
+            focusedLabelColor = goldPrimary,
+            unfocusedLabelColor = textMuted
+        )
+
+        ModalBottomSheet(
+            onDismissRequest = { mostrarModalDatos = false },
+            containerColor = backgroundDark
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Datos personales",
+                    color = textWhite,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = apellido,
+                    onValueChange = { apellido = it },
+                    label = { Text("Apellido") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = telefonoEdit,
+                    onValueChange = { telefonoEdit = it },
+                    label = { Text("Teléfono") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = nuevaPassword,
+                    onValueChange = { nuevaPassword = it },
+                    label = { Text("Nueva contraseña (opcional)") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                viewModel.mensajePerfil?.let { error ->
+                    Text(
+                        text = error,
+                        color = Color(0xFFEF5350),
+                        fontSize = 12.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Button(
+                    onClick = {
+                        viewModel.actualizarDatosPersonales(
+                            nuevoNombre = nombre,
+                            nuevoApellido = apellido,
+                            nuevoEmail = email,
+                            nuevoTelefono = telefonoEdit,
+                            nuevaPassword = nuevaPassword,
+                            onSuccess = { mostrarModalDatos = false }
+                        )
+                    },
+                    enabled = !viewModel.guardandoDatos,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = goldPrimary,
+                        contentColor = backgroundDark
+                    )
+                ) {
+                    Text(
+                        text = if (viewModel.guardandoDatos) "Guardando..." else "Guardar cambios",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }

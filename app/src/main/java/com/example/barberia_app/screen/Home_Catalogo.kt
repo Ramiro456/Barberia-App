@@ -25,6 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +46,10 @@ import com.example.barberia_app.ui.theme.surfaseCard
 import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.HomeViewModel
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import com.example.barberia_app.components.home.NotificacionesBottomSheet
 
 data class ServicioModel(
     val id: String,
@@ -58,7 +64,8 @@ fun Home_Catalogo(
     nombreUsuario: String = SesionManager.usuarioActual?.nombre ?: "Invitado",
     viewModel: HomeViewModel = viewModel(),
     onNotificationClick: () -> Unit = {},
-    onNavigateToTurnos: (List<ServicioModel>, Int, PromocionDto?) -> Unit = { _, _, _ -> }
+    onNavigateToTurnos: (List<ServicioModel>, Int, PromocionDto?) -> Unit = { _, _, _ -> },
+    onIrAMisTurnos: () -> Unit = {}
 ) {
     val saludoTexto = if (nombreUsuario.isNotBlank()) "¡Hola, $nombreUsuario" else "¡Hola!"
 
@@ -67,8 +74,11 @@ fun Home_Catalogo(
         onResult = {}
     )
 
+    var mostrarNotificaciones by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         viewModel.cargarPromocionActiva()
+        viewModel.cargarNotificacionesUsuario()
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -131,7 +141,11 @@ fun Home_Catalogo(
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(surfaseCard)
-                        .clickable { onNotificationClick() },
+                        .clickable {
+                            viewModel.cargarNotificacionesUsuario()
+                            mostrarNotificaciones = true
+                            onNotificationClick()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -140,6 +154,16 @@ fun Home_Catalogo(
                         tint = goldPrimary,
                         modifier = Modifier.size(20.dp)
                     )
+                    if (viewModel.cantidadSinLeer > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 8.dp)
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFEF5350))
+                        )
+                    }
                 }
             }
 
@@ -201,6 +225,22 @@ fun Home_Catalogo(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 80.dp)
+            )
+        }
+
+        if (mostrarNotificaciones) {
+            NotificacionesBottomSheet(
+                notificaciones = viewModel.notificaciones,
+                onDismiss = {
+                    viewModel.marcarTodasComoLeidas()
+                    mostrarNotificaciones = false
+                },
+                onMarcarLeidasClick = { viewModel.marcarTodasComoLeidas() },
+                onNotificacionClick = {
+                    viewModel.marcarTodasComoLeidas()
+                    mostrarNotificaciones = false
+                    onIrAMisTurnos()
+                }
             )
         }
     }

@@ -114,6 +114,10 @@ fun AppNavigation() {
                             totalMontoParaTurno = subtotal
                             promoActivaParaTurno = promoActiva
                             backStack.add(BarberRoute.Turnos)
+                        },
+                        onIrAMisTurnos = {
+                            backStack.removeAll { it !is BarberRoute.Home }
+                            backStack.add(BarberRoute.MisTurnos)
                         }
                     )
                 }
