@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.barberia_app.screen.ServicioModel
@@ -33,8 +35,12 @@ fun Carrito(
     modifier: Modifier = Modifier,
     serviciosSeleccionados: List<ServicioModel>,
     totalMonto: Int,
+    subtotalSinDescuento: Int = totalMonto,
+    porcentajeDescuento: Int = 0,
     onContinuarClick: () -> Unit
 ) {
+    val tieneDescuento = porcentajeDescuento > 0 && totalMonto < subtotalSinDescuento
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -83,13 +89,33 @@ fun Carrito(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Total",
-                    color = textWhite,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Total",
+                        color = textWhite,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (tieneDescuento) {
+                        Text(
+                            text = "Promo -$porcentajeDescuento% aplicada",
+                            color = Color(0xFF66BB6A),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                if (tieneDescuento) {
+                    Text(
+                        text = "$${String.format("%,d", subtotalSinDescuento).replace(',', '.')}",
+                        color = textMuted,
+                        fontSize = 14.sp,
+                        textDecoration = TextDecoration.LineThrough
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+
                 Text(
                     text = "$${String.format("%,d", totalMonto).replace(',', '.')}",
                     color = goldPrimary,
@@ -117,7 +143,7 @@ fun Carrito(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = "Continuar",

@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import com.example.barberia_app.components.NotificationHelper
+import com.example.barberia_app.remote.model.ListaEsperaDto
 
 class TurnosViewModel(application: Application) : AndroidViewModel(application) {
     private val apiService = RetrofitClient.apiService
@@ -208,5 +210,74 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
     fun cerrarDialogoConfirmacion(onTurnoConfirmado: () -> Unit) {
         mostrarDialogoConfirmacion = false
         onTurnoConfirmado()
+    }
+
+    var mostrarDialogoListaEspera by mutableStateOf(false)
+        private set
+
+    var resumenListaEspera by mutableStateOf("")
+        private set
+
+    fun unirseAListaDeEspera(
+        servicios: List<ServicioModel>,
+        montoTotal: Int,
+        fechaPreferida: String,
+        franjas: List<String>
+    ) {
+        val emailUsuario = SesionManager.usuarioActual?.email ?: return
+        if (servicios.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                val nombreBarbero = profesionales.find { it.id == profesionalSelecionadoId }?.nombre ?: "Cualquiera"
+                val serviciosTexto = servicios.joinToString(" + ") { it.titulo }
+                val franjasTexto = franjas.joinToString(", ")
+
+                val solicitud = ListaEsperaDto(
+                    usuarioEmail = emailUsuario,
+                    servicios = serviciosTexto,
+                    montoTotal = montoTotal.toDouble(),
+                    profesional = nombreBarbero,
+                    fechaPreferida = fechaPreferida,
+                    franjaHoraria = franjasTexto
+                )
+
+                apiService.unirseListaEspera(solicitud)
+
+                resumenListaEspera = "Te anotamos en la lista de espera para $serviciosTexto con $nombreBarbero el $fechaPreferida ($franjasTexto)."
+                mostrarDialogoListaEspera = true
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun cerrarDialogoListaEspera(onConfirmado: () -> Unit) {
+        mostrarDialogoListaEspera = false
+        onConfirmado()
+    }
+
+    fun verificarTurnosLiberadosEnEspera() {
+        val emailUsuario = SesionManager.usuarioActual?.email ?: return
+
+        viewModelScope.launch {
+            try {
+                val lista = apiService.obtenerListaEsperaUsuario(emailUsuario)
+                val liberados = lista.filter { it.estado == "TURNO_LIBERADO" }
+
+                liberados.forEach { item ->
+                    NotificationHelper.mostrarTurnoLiberado(
+                        context = getApplication(),
+                        idNotificacion = (item.id ?: System.currentTimeMillis()).toInt(),
+                        servicios = item.servicios,
+                        profesional = item.profesional,
+                        fecha = item.fechaPreferida,
+                        hora = item.horaLiberada ?: "Horario disponible"
+                    )
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 }

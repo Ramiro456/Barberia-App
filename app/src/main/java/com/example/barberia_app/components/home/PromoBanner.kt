@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.barberia_app.ui.theme.surfaseCard
 import com.example.barberia_app.ui.theme.goldPrimary
+import com.example.barberia_app.ui.theme.surfaseCard
 import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 
@@ -28,14 +28,16 @@ fun PromoBanner(
     tituloPromo: String = "PROMO DE LA SEMANA",
     descuento: String = "20% OFF EN CORTE + BARBA",
     validez: String = "Válido de martes a jueves.",
+    porcentaje: Int = 20,
+    promoAplicada: Boolean = false,
     onAplicarPromoClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                width = 1.dp,
-                color = goldPrimary,
+                width = if (promoAplicada) 2.dp else 1.dp,
+                color = if (promoAplicada) Color(0xFF66BB6A) else goldPrimary,
                 shape = RoundedCornerShape(16.dp)
             ),
         shape = RoundedCornerShape(16.dp),
@@ -76,14 +78,14 @@ fun PromoBanner(
             Button(
                 onClick = onAplicarPromoClick,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = goldPrimary,
-                    contentColor = Color.Black
+                    containerColor = if (promoAplicada) Color(0xFF2E7D32) else goldPrimary,
+                    contentColor = if (promoAplicada) textWhite else Color.Black
                 ),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.height(34.dp)
             ) {
                 Text(
-                    text = "APLICAR PROMO",
+                    text = if (promoAplicada) "✓ PROMO APLICADA (-$porcentaje%)" else "APLICAR PROMO",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )

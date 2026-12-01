@@ -1,6 +1,8 @@
 package com.example.barberia_app.remote
 
 import com.example.barberia_app.remote.model.BarberoDto
+import com.example.barberia_app.remote.model.ListaEsperaDto
+import com.example.barberia_app.remote.model.PromocionDto
 import com.example.barberia_app.remote.model.ServicioDto
 import com.example.barberia_app.remote.model.TurnoDto
 import com.example.barberia_app.remote.model.UsuarioDto
@@ -10,6 +12,7 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.DELETE
 
 interface BarberiaApiService {
 
@@ -52,4 +55,26 @@ interface BarberiaApiService {
 
     @PUT("turnos/{id}/cancelar")
     suspend fun cancelarTurno(@Path("id") id: Int): TurnoDto
+
+    @POST("lista-espera")
+    suspend fun unirseListaEspera(@Body solicitud: ListaEsperaDto): ListaEsperaDto
+
+    @GET("lista-espera/usuario/{email}")
+    suspend fun obtenerListaEsperaUsuario(@Path("email") email: String): List<ListaEsperaDto>
+
+    @PUT("lista-espera/{id}/confirmar")
+    suspend fun confirmarCupoListaEspera(@Path("id") id: Long): ListaEsperaDto
+
+    @DELETE("lista-espera/{id}")
+    suspend fun eliminarListaEspera(@Path("id") id: Long)
+
+    @PUT("lista-espera/{id}/confirmar")
+    suspend fun confirmarCupoListaEspera(
+        @Path("id") id: Long,
+        @Query("usuarioId") usuarioId: Int
+    ): ListaEsperaDto
+
+    // Promociones
+    @GET("promociones/activa")
+    suspend fun getPromocionActiva(): retrofit2.Response<PromocionDto>
 }

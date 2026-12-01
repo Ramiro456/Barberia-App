@@ -1,8 +1,9 @@
 package com.example.barberia_app.navigation
 
+import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
-sealed interface BarberRoute {
+sealed interface BarberRoute : NavKey {
     @Serializable
     data object Login : BarberRoute
 
@@ -16,6 +17,9 @@ sealed interface BarberRoute {
     data object Turnos : BarberRoute
 
     @Serializable
+    data object MisTurnos : BarberRoute
+
+    @Serializable
     data object Ubicacion : BarberRoute
 
     @Serializable
@@ -23,4 +27,6 @@ sealed interface BarberRoute {
 
     @Serializable
     data object NewPassword : BarberRoute
+
+
 }

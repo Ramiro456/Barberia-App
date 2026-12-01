@@ -1,5 +1,7 @@
 package com.example.barberia_app.screen
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,15 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-
 import androidx.compose.runtime.Composable
-
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,13 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
+import com.example.barberia_app.components.Carrito
 import com.example.barberia_app.components.home.Categorias
 import com.example.barberia_app.components.home.PromoBanner
 import com.example.barberia_app.components.home.TarjetaServicio
-import com.example.barberia_app.components.Carrito
 import com.example.barberia_app.database.SesionManager
-
+import com.example.barberia_app.remote.model.PromocionDto
 import com.example.barberia_app.ui.theme.backgroundDark
 import com.example.barberia_app.ui.theme.goldPrimary
 import com.example.barberia_app.ui.theme.surfaseCard
@@ -59,9 +58,21 @@ fun Home_Catalogo(
     nombreUsuario: String = SesionManager.usuarioActual?.nombre ?: "Invitado",
     viewModel: HomeViewModel = viewModel(),
     onNotificationClick: () -> Unit = {},
-    onNavigateToTurnos: (List<ServicioModel>, Int) -> Unit = { _, _ -> }
+    onNavigateToTurnos: (List<ServicioModel>, Int, PromocionDto?) -> Unit = { _, _, _ -> }
 ) {
     val saludoTexto = if (nombreUsuario.isNotBlank()) "¡Hola, $nombreUsuario" else "¡Hola!"
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = {}
+    )
+
+    LaunchedEffect(Unit) {
+        viewModel.cargarPromocionActiva()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -89,7 +100,7 @@ fun Home_Catalogo(
                             .background(surfaseCard),
                         contentAlignment = Alignment.Center
                     ) {
-                        //Aca deberia ir la foto de perfil del usuario
+                        // Aca deberia ir la foto de perfil del usuario
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = "Perfil del usuario",
@@ -134,11 +145,18 @@ fun Home_Catalogo(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            PromoBanner(
-                onAplicarPromoClick = { }
-            )
+            viewModel.promoVigente?.let { promo ->
+                PromoBanner(
+                    tituloPromo = promo.titulo,
+                    descuento = promo.descuentoTexto,
+                    validez = promo.validezTexto,
+                    porcentaje = promo.porcentajeDescuento,
+                    promoAplicada = viewModel.promoAplicada,
+                    onAplicarPromoClick = { viewModel.aplicarOQuitarPromo() }
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             Categorias(
                 categoriaSeleccionada = viewModel.categoriaSeleccionada,
@@ -168,18 +186,22 @@ fun Home_Catalogo(
                 }
             }
         }
-            if (viewModel.servicioSeleccionados.isNotEmpty()) {
-                Carrito(
-                    serviciosSeleccionados = viewModel.servicioSeleccionados,
-                    totalMonto = viewModel.totalMonto,
-                    onContinuarClick = { onNavigateToTurnos(viewModel.servicioSeleccionados, viewModel.totalMonto) },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 80.dp)
-                )
-            }
 
+        if (viewModel.servicioSeleccionados.isNotEmpty()) {
+            Carrito(
+                serviciosSeleccionados = viewModel.servicioSeleccionados,
+                totalMonto = viewModel.totalMonto,
+                onContinuarClick = {
+                    onNavigateToTurnos(
+                        viewModel.servicioSeleccionados,
+                        viewModel.subtotalSinDescuento,
+                        if (viewModel.promoAplicada) viewModel.promoVigente else null
+                    )
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 80.dp)
+            )
+        }
     }
 }
-
-

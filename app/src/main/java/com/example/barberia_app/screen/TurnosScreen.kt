@@ -24,35 +24,47 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.barberia_app.components.DiaEsperaUi
+import com.example.barberia_app.components.ListaEsperaBottomSheet
+import com.example.barberia_app.remote.model.PromocionDto
 import com.example.barberia_app.ui.theme.backgroundDark
 import com.example.barberia_app.ui.theme.goldPrimary
 import com.example.barberia_app.ui.theme.surfaseCard
 import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.TurnosViewModel
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.AlertDialog
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 @Composable
 fun TurnosScreen(
     servicioSeleccionados: List<ServicioModel> = emptyList(),
     totalMonto: Int = 0,
+    promoActiva: PromocionDto? = null,
     viewModel: TurnosViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onConfirmarClick: () -> Unit = {}
@@ -60,7 +72,19 @@ fun TurnosScreen(
     // Refresca barberos y horarios ocupados cada vez que se entra a la pantalla
     LaunchedEffect(Unit) {
         viewModel.cargarBarberosYDisponibilidad()
+        viewModel.verificarTurnosLiberadosEnEspera()
     }
+
+    var mostrarListaEspera by remember { mutableStateOf(false) }
+
+    val porcentajePromo = promoActiva?.porcentajeDescuento ?: 0
+    val factorDescuento = ((100 - porcentajePromo).coerceIn(0, 100)) / 100.0
+    val descuentoAplicaHoy = promoActiva != null && esDiaValidoPromo(
+        diasValidosConfig = promoActiva.diasValidos,
+        diaNombre = viewModel.diaSeleccionado.diaNombre,
+        fechaCompleta = viewModel.diaSeleccionado.fechaCompleta
+    )
+    val montoFinal = if (descuentoAplicaHoy) (totalMonto * factorDescuento).toInt() else totalMonto
 
     // Diálogo de confirmación de turno
     if (viewModel.mostrarDialogoConfirmacion) {
@@ -92,6 +116,95 @@ fun TurnosScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+        )
+    }
+
+    // Diálogo de confirmación de lista de espera
+    if (viewModel.mostrarDialogoListaEspera) {
+        AlertDialog(
+            onDismissRequest = { viewModel.cerrarDialogoListaEspera(onConfirmarClick) },
+            containerColor = surfaseCard,
+            title = {
+                Text(
+                    text = "¡Ya estás en la lista de espera!",
+                    color = goldPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            },
+            text = {
+                Text(
+                    text = viewModel.resumenListaEspera,
+                    color = textWhite,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.cerrarDialogoListaEspera(onConfirmarClick) }
+                ) {
+                    Text(
+                        text = "ACEPTAR",
+                        color = goldPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        )
+    }
+
+    // BottomSheet de Lista de Espera
+    if (mostrarListaEspera) {
+        val proNombre = viewModel.profesionales
+            .find { it.id == viewModel.profesionalSelecionadoId }
+            ?.nombre ?: "Cualquiera"
+
+        val diasUi = viewModel.diasDisponibles.map { d ->
+            DiaEsperaUi(
+                id = d.fechaCompleta,
+                diaNombre = d.diaNombre,
+                numero = d.numero,
+                mesAnio = d.mesAnio,
+                fechaCompleta = d.fechaCompleta
+            )
+        }
+        val diaActualUi = DiaEsperaUi(
+            id = viewModel.diaSeleccionado.fechaCompleta,
+            diaNombre = viewModel.diaSeleccionado.diaNombre,
+            numero = viewModel.diaSeleccionado.numero,
+            mesAnio = viewModel.diaSeleccionado.mesAnio,
+            fechaCompleta = viewModel.diaSeleccionado.fechaCompleta
+        )
+
+        val serviciosTexto = servicioSeleccionados.joinToString(" + ") { it.titulo }
+        val hayLibres = viewModel.horariosDisponibles.any { it.second }
+
+        ListaEsperaBottomSheet(
+            serviciosSeleccionados = serviciosTexto,
+            totalPrecio = montoFinal,
+            profesionalSeleccionado = proNombre,
+            diasDisponibles = diasUi,
+            diaInicial = diaActualUi,
+            hayHorariosLibresHoy = hayLibres,
+            onDismiss = { mostrarListaEspera = false },
+            onReservarAhoraClick = { mostrarListaEspera = false },
+            onConfirmarListaEspera = { fechaCompleta, franjas ->
+                val aplicaEnFecha = promoActiva != null && esDiaValidoPromo(
+                    diasValidosConfig = promoActiva.diasValidos,
+                    fechaCompleta = fechaCompleta
+                )
+                val montoParaFechaEspera = if (aplicaEnFecha) {
+                    (totalMonto * factorDescuento).toInt()
+                } else {
+                    totalMonto
+                }
+                viewModel.unirseAListaDeEspera(
+                    servicios = servicioSeleccionados,
+                    montoTotal = montoParaFechaEspera,
+                    fechaPreferida = fechaCompleta,
+                    franjas = franjas
+                )
             }
         )
     }
@@ -140,7 +253,7 @@ fun TurnosScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            //Tarjeta de Servicios Seleccionados
+            // Tarjeta de Servicios Seleccionados
             val cantidadServicios = servicioSeleccionados.size
             val resumenTexto = if (servicioSeleccionados.isNotEmpty()) {
                 servicioSeleccionados.joinToString(" + ") { it.titulo }
@@ -169,18 +282,41 @@ fun TurnosScreen(
                         color = textMuted,
                         fontSize = 12.sp
                     )
+                    promoActiva?.let { promo ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (descuentoAplicaHoy) {
+                                "✓ Promo ${promo.porcentajeDescuento}% OFF aplicada (${promo.validezTexto})"
+                            } else {
+                                "Promo ${promo.porcentajeDescuento}% OFF: ${promo.validezTexto}"
+                            },
+                            color = if (descuentoAplicaHoy) Color(0xFF66BB6A) else textMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
-                Text(
-                    text = "$$totalMonto",
-                    color = goldPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    if (descuentoAplicaHoy) {
+                        Text(
+                            text = "$$totalMonto",
+                            color = textMuted,
+                            fontSize = 12.sp,
+                            textDecoration = TextDecoration.LineThrough
+                        )
+                    }
+                    Text(
+                        text = "$$montoFinal",
+                        color = goldPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            //Seleccion de profesional
+            // Seleccion de profesional
             Text(
                 text = "1. Seleccionar Profesional",
                 color = textWhite,
@@ -268,7 +404,7 @@ fun TurnosScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            //Seleccion de fecha
+            // Seleccion de fecha
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -321,7 +457,7 @@ fun TurnosScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            //Seleccion de Horario
+            // Seleccion de Horario
             Text(
                 text = "3. Horarios Disponibles",
                 color = textWhite,
@@ -373,12 +509,13 @@ fun TurnosScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            //Lista de espera
+            // Lista de espera
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(surfaseCard)
+                    .clickable { mostrarListaEspera = true }
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -409,7 +546,7 @@ fun TurnosScreen(
             Spacer(modifier = Modifier.height(120.dp))
         }
 
-        //Boton Confirmar Reserva
+        // Boton Confirmar Reserva
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -422,7 +559,7 @@ fun TurnosScreen(
                 onClick = {
                     viewModel.confirmarTurno(
                         servicios = servicioSeleccionados,
-                        montoTotal = totalMonto
+                        montoTotal = montoFinal
                     )
                 },
                 enabled = puedeConfirmar,
@@ -440,7 +577,7 @@ fun TurnosScreen(
                     text = if (servicioSeleccionados.isEmpty()) {
                         "SELECCIONÁ UN SERVICIO EN INICIO"
                     } else {
-                        "CONFIRMAR RESERVA • $$totalMonto"
+                        "CONFIRMAR RESERVA • $$montoFinal"
                     },
                     color = if (puedeConfirmar) backgroundDark else textMuted,
                     fontWeight = FontWeight.Bold,
@@ -451,3 +588,44 @@ fun TurnosScreen(
     }
 }
 
+private fun esDiaValidoPromo(
+    diasValidosConfig: String,
+    diaNombre: String = "",
+    fechaCompleta: String = ""
+): Boolean {
+    if (diasValidosConfig.equals("TODOS", ignoreCase = true)) return true
+
+    val diasPermitidos = diasValidosConfig
+        .split(",")
+        .map { it.trim().uppercase().replace("É", "E").replace("Á", "A").take(3) }
+        .filter { it.isNotEmpty() }
+
+    val diaDesdeUi = diaNombre.trim().uppercase().replace("É", "E").replace("Á", "A").take(3)
+    if (diaDesdeUi.isNotEmpty() && diasPermitidos.contains(diaDesdeUi)) {
+        return true
+    }
+
+    return try {
+        val limpia = fechaCompleta.trim()
+        val formato = if (limpia.contains("/")) {
+            SimpleDateFormat("d/M/yyyy", Locale.getDefault())
+        } else {
+            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        }
+        val date = formato.parse(limpia) ?: return false
+        val calendar = Calendar.getInstance().apply { time = date }
+        val codigoDia = when (calendar.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> "LUN"
+            Calendar.TUESDAY -> "MAR"
+            Calendar.WEDNESDAY -> "MIE"
+            Calendar.THURSDAY -> "JUE"
+            Calendar.FRIDAY -> "VIE"
+            Calendar.SATURDAY -> "SAB"
+            Calendar.SUNDAY -> "DOM"
+            else -> ""
+        }
+        diasPermitidos.contains(codigoDia)
+    } catch (e: Exception) {
+        false
+    }
+}
