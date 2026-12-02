@@ -3,6 +3,9 @@ package com.example.barberia_app.remote.model
 import com.example.barberia_app.database.Entidades.Turno
 import com.google.gson.annotations.SerializedName
 
+/**
+ * Objeto de transferencia de datos (DTO) que representa la entidad de un Turno para la comunicación con la API.
+ */
 data class TurnoDto(
     @SerializedName("id") val id: Int = 0,
     @SerializedName("usuarioId") val usuarioId: Int,
@@ -11,7 +14,7 @@ data class TurnoDto(
     @SerializedName("hora") val hora: String,
     @SerializedName("servicioDescripcion") val servicioDescripcion: String,
     @SerializedName("montoTotal") val montoTotal: Int,
-    @SerializedName("estado") val estado: String
+    @SerializedName("estado") val estado: String // Valores posibles: pendiente, confirmado, cancelado, completado
 ) {
     fun toEntity(): Turno = Turno(
         idTurnos = id,

@@ -52,16 +52,26 @@ import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.MisTurnosViewModel
 
+/**
+ * Pantalla principal de gestión de turnos del usuario.
+ *
+ * Permite visualizar turnos confirmados, gestionar inscripciones en la lista de espera,
+ * confirmar cupos liberados y revisar el historial de servicios.
+ *
+ * @param viewModel Instancia de [MisTurnosViewModel] que centraliza el estado de los turnos,
+ * lista de espera y la lógica de cancelación/confirmación.
+ * @param onNuevoTurnoClick Callback para navegar a la pantalla de reserva de nuevos turnos.
+ */
 @Composable
 fun MisTurnosScreen(
     viewModel: MisTurnosViewModel = viewModel(),
     onNuevoTurnoClick: () -> Unit = {}
 ) {
-    LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) { // Carga inicial de datos al entrar a la pantalla
         viewModel.cargarDatos()
     }
 
-    if (viewModel.mensajeFeedback != null) {
+    if (viewModel.mensajeFeedback != null) { // Muestra diálogos de error o éxito según el estado del ViewModel
         AlertDialog(
             onDismissRequest = { viewModel.limpiarMensaje() },
             containerColor = surfaseCard,
@@ -183,7 +193,7 @@ fun MisTurnosScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 110.dp)
             ) {
-                when (viewModel.tabSeleccionada) {
+                when (viewModel.tabSeleccionada) { // Filtrado de contenido según la pestaña activa
                     0 -> { // PRÓXIMOS (Cupos liberados arriba + Turnos confirmados)
                         if (viewModel.turnosLiberados.isEmpty() && viewModel.turnosConfirmados.isEmpty()) {
                             item {

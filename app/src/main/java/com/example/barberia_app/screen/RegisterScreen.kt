@@ -52,6 +52,18 @@ import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.RegisterViewModel
 
+/**
+ * Pantalla de registro de la aplicación.
+ *
+ * Permite a los nuevos usuarios crear una cuenta proporcionando sus datos personales.
+ * Gestiona el estado de los campos de entrada, las validaciones y la lógica de registro
+ * a través de [RegisterViewModel].
+ *
+ * @param onRegisterSuccess Acción a ejecutar tras un registro exitoso.
+ * @param onLoginClick Acción para navegar a la pantalla de inicio de sesión.
+ * @param onGoogleSignInClick Acción para iniciar el proceso de autenticación con Google.
+ * @param viewModel Instancia encargada de la lógica de negocio y validación del registro.
+ */
 @Composable
 fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
@@ -69,6 +81,7 @@ fun RegisterScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Permite el desplazamiento si el contenido excede el alto de la pantalla
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -87,6 +100,7 @@ fun RegisterScreen(
             )
 
             OutlinedTextField(
+                // Vinculación bidireccional con el estado del ViewModel
                 value = viewModel.nombre,
                 onValueChange = { viewModel.onNombreChange(it) },
                 label = { Text("Nombre") },
@@ -98,12 +112,14 @@ fun RegisterScreen(
                         tint = textMuted
                     )
                 },
+                // Estado de error basado en la validación del ViewModel
                 isError = viewModel.nombreError != null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = outlinedFieldColors()
             )
+            // Muestra mensaje de error si existe validación fallida en el ViewModel
             CampoErrorText(viewModel.nombreError)
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -155,6 +171,7 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = viewModel.telefono,
+                // Actualiza el estado del teléfono y valida el formato numérico
                 onValueChange = { viewModel.onTelefonoChange(it) },
                 label = { Text("Número de Teléfono") },
                 placeholder = { Text("+54 385 1234567") },
@@ -189,6 +206,7 @@ fun RegisterScreen(
                     )
                 },
                 trailingIcon = {
+                    // Control de alternancia de visibilidad de la contraseña
                     val icon = if (viewModel.isPasswordVisibility) Icons.Default.Visibility else Icons.Default.VisibilityOff
                     IconButton(onClick = { viewModel.togglePasswordVisibility() }) {
                         Icon(imageVector = icon, contentDescription = "Alternar Visibilidad", tint = textMuted)
@@ -196,6 +214,7 @@ fun RegisterScreen(
                 },
                 isError = viewModel.passwordError != null,
                 singleLine = true,
+                // Transforma el texto según el estado de visibilidad
                 visualTransformation = if (viewModel.isPasswordVisibility) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
@@ -208,6 +227,7 @@ fun RegisterScreen(
 
             BarberButton(
                 text = "REGISTRARME",
+                // Ejecuta la lógica de registro y navegación en caso de éxito
                 onClick = { viewModel.register(onSuccess = onRegisterSuccess) },
                 enabled = true
             )
@@ -265,6 +285,7 @@ fun RegisterScreen(
                     color = goldPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
+                    // Navegación hacia la pantalla de Login
                     modifier = Modifier.clickable{ onLoginClick() }
                 )
             }

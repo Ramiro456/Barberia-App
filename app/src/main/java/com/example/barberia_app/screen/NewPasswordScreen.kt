@@ -44,6 +44,13 @@ import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.NewPasswordViewModel
 
+/**
+ * Pantalla que permite al usuario solicitar el restablecimiento de su contraseña.
+ *
+ * Proporciona una interfaz para ingresar el correo electrónico y gestionar el envío de un enlace
+ * de recuperación. Utiliza [NewPasswordViewModel] para manejar la lógica de validación,
+ * el estado del envío y los mensajes de error.
+ */
 @Composable
 fun NewPasswordScreen(
     viewModel: NewPasswordViewModel = viewModel(),
@@ -68,6 +75,7 @@ fun NewPasswordScreen(
                     .border(BorderStroke(2.dp, goldPrimary), shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
+                // Cambia el ícono según si el correo ya fue enviado exitosamente
                 Icon(
                     imageVector = if (viewModel.correoEnviado) Icons.Default.CheckCircle else Icons.Default.LockReset,
                     contentDescription = "Recuperar contraseña",
@@ -78,6 +86,7 @@ fun NewPasswordScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Evalúa si mostrar el formulario de ingreso o el mensaje de éxito
             if (!viewModel.correoEnviado) {
                 // Título y subtítulo
                 Text(
@@ -112,7 +121,7 @@ fun NewPasswordScreen(
 
                     OutlinedTextField(
                         value = viewModel.email,
-                        onValueChange = { viewModel.onEmailChange(it) },
+                        onValueChange = { viewModel.onEmailChange(it) }, // Actualiza el estado del email en el ViewModel
                         placeholder = { Text("ejemplo@correo.com", color = textMuted) },
                         leadingIcon = {
                             Icon(
@@ -121,7 +130,7 @@ fun NewPasswordScreen(
                                 tint = textMuted
                             )
                         },
-                        isError = viewModel.mensajeError != null,
+                        isError = viewModel.mensajeError != null, // Refleja error si la validación falla
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
@@ -137,6 +146,7 @@ fun NewPasswordScreen(
                         )
                     )
 
+                    // Muestra el mensaje de error si existe
                     if (viewModel.mensajeError != null) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
@@ -151,8 +161,8 @@ fun NewPasswordScreen(
 
                 BarberButton(
                     text = "ENVIAR ENLACE",
-                    onClick = { viewModel.enviarEnlace() },
-                    enabled = viewModel.botonHabilitado
+                    onClick = { viewModel.enviarEnlace() }, // Dispara el proceso de envío en el ViewModel
+                    enabled = viewModel.botonHabilitado // Se deshabilita según las validaciones del ViewModel
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -171,7 +181,7 @@ fun NewPasswordScreen(
                         color = goldPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { onBackClick() }
+                        modifier = Modifier.clickable { onBackClick() } // Navegación hacia atrás
                     )
                 }
             } else {
@@ -199,8 +209,8 @@ fun NewPasswordScreen(
                 BarberButton(
                     text = "VOLVER AL INICIO DE SESIÓN",
                     onClick = {
-                        viewModel.resetearEstado()
-                        onBackClick()
+                        viewModel.resetearEstado() // Limpia el ViewModel antes de salir
+                        onBackClick() // Navegación de retorno
                     }
                 )
             }

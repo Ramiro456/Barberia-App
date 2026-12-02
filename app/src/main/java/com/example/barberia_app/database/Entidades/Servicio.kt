@@ -4,6 +4,9 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/**
+ * Representa la entidad de un servicio ofrecido por la barbería en la tabla "servicios".
+ */
 @Entity(tableName = "servicios")
 data class Servicio(
     @PrimaryKey(autoGenerate = true) val idServicios: Int = 0,

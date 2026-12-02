@@ -59,6 +59,15 @@ data class ServicioModel(
     val categoria: String
 )
 
+/**
+ * Pantalla principal del catálogo de la barbería.
+ *
+ * Esta vista permite a los usuarios explorar servicios, aplicar promociones vigentes y gestionar
+ * una selección de servicios (carrito) para la reserva de turnos.
+ *
+ * Gestiona el estado a través de [HomeViewModel], el cual provee la lista de servicios filtrados,
+ * las promociones activas y el sistema de notificaciones del usuario.
+ */
 @Composable
 fun Home_Catalogo(
     nombreUsuario: String = SesionManager.usuarioActual?.nombre ?: "Invitado",
@@ -69,13 +78,16 @@ fun Home_Catalogo(
 ) {
     val saludoTexto = if (nombreUsuario.isNotBlank()) "¡Hola, $nombreUsuario" else "¡Hola!"
 
+    // Launcher para solicitar permisos de notificaciones en Android 13+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = {}
     )
 
+    // Control del estado de visibilidad del panel de notificaciones
     var mostrarNotificaciones by remember { mutableStateOf(false) }
 
+    // Carga inicial de datos y solicitud de permisos
     LaunchedEffect(Unit) {
         viewModel.cargarPromocionActiva()
         viewModel.cargarNotificacionesUsuario()
@@ -142,8 +154,10 @@ fun Home_Catalogo(
                         .clip(CircleShape)
                         .background(surfaseCard)
                         .clickable {
+                            // Carga notificaciones al abrir el panel
                             viewModel.cargarNotificacionesUsuario()
                             mostrarNotificaciones = true
+                            // Navegación o acción externa de notificaciones
                             onNotificationClick()
                         },
                     contentAlignment = Alignment.Center
@@ -216,6 +230,7 @@ fun Home_Catalogo(
                 serviciosSeleccionados = viewModel.servicioSeleccionados,
                 totalMonto = viewModel.totalMonto,
                 onContinuarClick = {
+                    // Navegación hacia la pantalla de turnos con los datos del carrito
                     onNavigateToTurnos(
                         viewModel.servicioSeleccionados,
                         viewModel.subtotalSinDescuento,
@@ -232,12 +247,14 @@ fun Home_Catalogo(
             NotificacionesBottomSheet(
                 notificaciones = viewModel.notificaciones,
                 onDismiss = {
+                    // Cierra el panel y marca mensajes como leídos
                     viewModel.marcarTodasComoLeidas()
                     mostrarNotificaciones = false
                 },
                 onMarcarLeidasClick = { viewModel.marcarTodasComoLeidas() },
                 onNotificacionClick = {
                     viewModel.marcarTodasComoLeidas()
+                    // Navegación a la sección de mis turnos desde la notificación
                     mostrarNotificaciones = false
                     onIrAMisTurnos()
                 }

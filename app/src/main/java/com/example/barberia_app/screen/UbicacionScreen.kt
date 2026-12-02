@@ -76,6 +76,18 @@ import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 
+/**
+ * Pantalla que muestra la información de contacto y localización de la barbería.
+ *
+ * Provee un mapa interactivo con la ubicación física, lista de horarios de atención
+ * y accesos directos para navegación externa (Google Maps y WhatsApp).
+ *
+ * @param ubicacionViewModel Gestión de datos de la sucursal (dirección, coordenadas, teléfono).
+ * @param horarioViewModel Gestión del estado de apertura y lista de horarios comerciales.
+ * @param onNavigateToHome Callback para navegar a la pantalla de inicio.
+ * @param onNavigateToTurnos Callback para navegar a la pantalla de turnos.
+ * @param onNavigateToPerfil Callback para navegar al perfil del usuario.
+ */
 @SuppressLint("MissingPermission")
 @Composable
 fun UbicacionScreen(
@@ -90,7 +102,7 @@ fun UbicacionScreen(
         LocationServices.getFusedLocationProviderClient(context)
     }
 
-    // Launcher para pedir permisos de ubicación
+    // Gestión de permisos de ubicación y actualización del estado en el ViewModel
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -257,6 +269,7 @@ fun UbicacionScreen(
 
                     OutlinedButton(
                         onClick = {
+                            // Lógica para abrir la aplicación de mapas externa
                             val direccionEncoded = Uri.encode("${ubicacionViewModel.direccion}, Santiago del Estero")
                             val gmmIntentUri = Uri.parse("google.navigation:q=$direccionEncoded")
                             val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri).apply {
@@ -370,6 +383,7 @@ fun UbicacionScreen(
             // Botón de WhatsApp
             Button(
                 onClick = {
+                    // Redirección externa a la API de WhatsApp
                     val url = "https://wa.me/${ubicacionViewModel.telefonoWhatsApp.replace("+", "")}"
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                     context.startActivity(intent)

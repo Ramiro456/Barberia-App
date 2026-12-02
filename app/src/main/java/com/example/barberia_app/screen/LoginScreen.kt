@@ -50,22 +50,25 @@ import com.example.barberia_app.R
 import com.example.barberia_app.viewmodels.LoginViewModel
 import androidx.compose.material3.Checkbox
 
+/**
+ * Pantalla de inicio de sesión de la aplicación.
+ *
+ * Proporciona la interfaz para que el usuario acceda a su cuenta, gestione sus turnos
+ * y navegue hacia el registro o recuperación de contraseña. Utiliza [LoginViewModel]
+ * para centralizar el estado de los campos de entrada, validaciones y la lógica de autenticación.
+ *
+ * @param onLoginSucess Callback ejecutado tras una autenticación exitosa.
+ * @param onRegisterClick Callback para navegar a la pantalla de registro.
+ * @param onForgotPasswordClick Callback para navegar a la recuperación de contraseña.
+ * @param viewModel Instancia del ViewModel que gestiona los datos de sesión y errores.
+ */
 @Composable
 fun LoginScreen(
     onLoginSucess: () -> Unit,
     onRegisterClick: () -> Unit,
     onForgotPasswordClick: () -> Unit = {},
-    viewModel: LoginViewModel = viewModel() //instacia del ViewModel
+    viewModel: LoginViewModel = viewModel()
 ){
-    //Variables para guardar lo que el usuario escribe
-    //eliminados porque la pantalla ya no almacenará datos
-    //var email by remember { mutableStateOf("") }
-    //var password by remember { mutableStateOf("") }
-    //by: Permite leer y escribir directamente en la variable
-    //remember: compose va a recordar este dato cuando la pantalla se redibuje, evitando que el valor vuelva a 0
-    //mutableStateOf: crea un valor observable, cada vez que su contenido cambia, Compose actualiza automáticamente los textos en pantalla
-
-    //Box: es un contenedor
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -73,7 +76,6 @@ fun LoginScreen(
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ){
-        //Column: coloca todos los componentes, en una fila vertical, uno debajo del otro
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -82,11 +84,11 @@ fun LoginScreen(
             Box(
                 modifier = Modifier
                     .size(100.dp)
-                    .border(BorderStroke(2.dp, goldPrimary), shape = CircleShape), //circulo para meter la imagen
-                contentAlignment = Alignment.Center //se centra en el medio
+                    .border(BorderStroke(2.dp, goldPrimary), shape = CircleShape),
+                contentAlignment = Alignment.Center
             ){
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_barber_scissors), //se introduce la imagen
+                    painter = painterResource(id = R.drawable.ic_barber_scissors),
                     contentDescription = "Logo Tijeras",
                     tint = goldPrimary,
                     modifier = Modifier.size(54.dp)
@@ -95,7 +97,6 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            //Título de la barberia
             Text(
                 text = "Barber Shop",
                 color = textWhite,
@@ -111,10 +112,9 @@ fun LoginScreen(
                 modifier = Modifier.padding(top = 8.dp, bottom = 32.dp)
             )
 
-            //Campo de Email
             OutlinedTextField(
-                value = viewModel.email, //lee el valor del viewModel
-                onValueChange = { viewModel.onEmailChange(it) }, // it contiene el nuevo texto que escribe el usuario y se lo asigna a email del viewModel
+                value = viewModel.email,
+                onValueChange = { viewModel.onEmailChange(it) },
                 label = { Text("Correo electrónico") },
                 placeholder = { Text("ejemplo@correo.com") },
                 leadingIcon = {
@@ -125,10 +125,10 @@ fun LoginScreen(
                     )
                 },
                 isError = viewModel.emailError != null,
-                singleLine = true, //impide que el usuario de saltos de linea
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp), //redondea las esquinas del campo de texto
+                shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = surfaseCard,
                     unfocusedContainerColor = surfaseCard,
@@ -144,7 +144,6 @@ fun LoginScreen(
 
             CampoErrorText(viewModel.emailError)
 
-            //Espacio en blanco para separar verticalmente.
             Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
@@ -159,18 +158,15 @@ fun LoginScreen(
                         tint = textMuted
                     )
                 },
-                trailingIcon = {//agrega un componente al final, a la derecha, dentro del campo de texto
-                    //evalua la variable del viewModel, si es true muestra el ojo abierto, sino el ojo cerrado
+                trailingIcon = {
                     val icon = if (viewModel.isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
-                    //al tocar el icono, le avisa al ViewModel que invierta el estado.
                     IconButton(onClick =  { viewModel.togglePasswordVisible() }) {
                         Icon(imageVector = icon, contentDescription = "Alternar Visibilidad", tint = textMuted)
                     }
                 },
                 isError = viewModel.passwordError != null,
                 singleLine = true,
-                //si es visible muestra el texto tal cual, sino se lo reemplaza por puntitos
-                visualTransformation = if (viewModel.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(), //reemplaza las letras por ••••••••
+                visualTransformation = if (viewModel.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -193,7 +189,7 @@ fun LoginScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
-                    checked = viewModel.recordarSesion,
+                    checked = viewModel.recordarSesion, // Estado de persistencia gestionado por el ViewModel
                     onCheckedChange = { viewModel.recordarSesion = it },
                     colors = CheckboxDefaults.colors(
                         checkedColor = goldPrimary,
@@ -211,7 +207,6 @@ fun LoginScreen(
                 )
             }
 
-            // ¿Olvidaste tu contraseña?
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -223,11 +218,12 @@ fun LoginScreen(
                     color = goldPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { onForgotPasswordClick()}
+                    modifier = Modifier.clickable { onForgotPasswordClick()} // Navegación a recuperación
                 )
             }
 
             viewModel.errorMessage?.let { mensajeError ->
+                // Muestra errores globales de autenticación provenientes del servidor
                 Text(
                     text = mensajeError,
                     color = androidx.compose.ui.graphics.Color(0xFFFF5252),
@@ -241,13 +237,12 @@ fun LoginScreen(
 
             BarberButton(
                 text = "Iniciar Sesión",
-                onClick = {viewModel.login(onSucces = onLoginSucess) },
+                onClick = {viewModel.login(onSucces = onLoginSucess) }, // Lógica de acceso
                 enabled = true
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Coloca los textos en horizontal, uno al lado del otro
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -262,7 +257,7 @@ fun LoginScreen(
                     color = goldPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { onRegisterClick() } //convierte la palabra Regístrate en un texto clickeable
+                    modifier = Modifier.clickable { onRegisterClick() } // Navegación a registro
                 )
             }
         }

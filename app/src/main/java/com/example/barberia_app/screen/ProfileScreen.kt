@@ -62,6 +62,18 @@ import com.example.barberia_app.ui.theme.textMuted
 import com.example.barberia_app.ui.theme.textWhite
 import com.example.barberia_app.viewmodels.ProfileViewModel
 
+/**
+ * Pantalla de perfil de usuario que permite visualizar y editar la información personal,
+ * gestionar preferencias de notificaciones y acceder a opciones legales y de soporte.
+ *
+ * @param viewModel Instancia de [ProfileViewModel] que gestiona el estado del perfil,
+ * la carga de datos del usuario y las operaciones de actualización y cierre de sesión.
+ * @param onDatosPersonalesClick Callback ejecutado al interactuar con la sección de datos.
+ * @param onMetodosPagoClick Navegación a la gestión de pagos.
+ * @param onAyudaClick Navegación al centro de soporte.
+ * @param onTerminosClick Navegación a los términos legales.
+ * @param onLogoutClick Callback para redirigir al usuario tras cerrar la sesión con éxito.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
@@ -72,12 +84,15 @@ fun ProfileScreen(
     onTerminosClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
+    // Controla la visibilidad del modal para editar información del usuario
     var mostrarModalDatos by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        // Carga inicial de la información del usuario desde la base de datos o sesión
         viewModel.cargarDatosPerfil()
     }
 
+    // Lógica para determinar el estilo visual según la categoría del cliente (ej. VIP o regular)
     val colorBadgeFondo = if (viewModel.esClienteFrecuente) Color(0xFF2B2414) else Color(0xFF222222)
     val colorBadgeBorde = if (viewModel.esClienteFrecuente) Color(0xFF4A3B18) else Color(0xFF383838)
     val colorBadgeTexto = if (viewModel.esClienteFrecuente) goldPrimary else textMuted
@@ -173,6 +188,7 @@ fun ProfileScreen(
                     icon = Icons.Default.Person,
                     titulo = "Datos personales",
                     onClick = {
+                        // Prepara el estado del ViewModel y muestra el formulario de edición
                         viewModel.limpiarMensaje()
                         mostrarModalDatos = true
                         onDatosPersonalesClick()
@@ -217,6 +233,7 @@ fun ProfileScreen(
 
                     Switch(
                         checked = viewModel.recordatoriosWhatsApp,
+                        // Actualiza la preferencia del usuario en el ViewModel
                         onCheckedChange = { viewModel.toggleRecordatorios(it) },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = backgroundDark,
@@ -271,6 +288,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Button(
+            // Ejecuta el proceso de limpieza de sesión y navegación de salida
             onClick = { viewModel.cerrarSesion(onLogoutClick) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -292,11 +310,13 @@ fun ProfileScreen(
     }
 
     if (mostrarModalDatos) {
+        // Obtención de los datos actuales de la sesión para pre-rellenar el formulario
         val usuario = SesionManager.usuarioActual
         var nombre by remember { mutableStateOf(usuario?.nombre ?: "") }
         var apellido by remember { mutableStateOf(usuario?.apellido ?: "") }
         var email by remember { mutableStateOf(usuario?.email ?: "") }
         var telefonoEdit by remember { mutableStateOf(usuario?.telefono ?: "") }
+        // Estado local para la gestión de cambio de contraseña
         var nuevaPassword by remember { mutableStateOf("") }
 
         val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -373,6 +393,7 @@ fun ProfileScreen(
                 )
 
                 viewModel.mensajePerfil?.let { error ->
+                    // Muestra errores de validación o respuesta del servidor
                     Text(
                         text = error,
                         color = Color(0xFFEF5350),
@@ -384,6 +405,7 @@ fun ProfileScreen(
 
                 Button(
                     onClick = {
+                        // Envía los nuevos datos al ViewModel para su procesamiento y persistencia
                         viewModel.actualizarDatosPersonales(
                             nuevoNombre = nombre,
                             nuevoApellido = apellido,
@@ -393,6 +415,7 @@ fun ProfileScreen(
                             onSuccess = { mostrarModalDatos = false }
                         )
                     },
+                    // Deshabilita el botón mientras se realiza la operación asíncrona
                     enabled = !viewModel.guardandoDatos,
                     modifier = Modifier
                         .fillMaxWidth()

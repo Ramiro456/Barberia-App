@@ -60,6 +60,16 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+/**
+ * Pantalla principal para la gestión y reserva de turnos de la barbería.
+ * Permite al usuario seleccionar un profesional, una fecha y un horario disponible,
+ * aplicando promociones si corresponden y gestionando la lista de espera.
+ *
+ * @param servicioSeleccionados Lista de servicios elegidos previamente por el usuario.
+ * @param totalMonto Precio base acumulado de los servicios seleccionados.
+ * @param promoActiva Información sobre la promoción vigente para aplicar descuentos.
+ * @param viewModel Instancia de [TurnosViewModel] que centraliza la lógica de disponibilidad y reservas.
+ */
 @Composable
 fun TurnosScreen(
     servicioSeleccionados: List<ServicioModel> = emptyList(),
@@ -75,6 +85,7 @@ fun TurnosScreen(
         viewModel.verificarTurnosLiberadosEnEspera()
     }
 
+    // Estado local para controlar la visibilidad del modal de lista de espera
     var mostrarListaEspera by remember { mutableStateOf(false) }
 
     val porcentajePromo = promoActiva?.porcentajeDescuento ?: 0
@@ -86,10 +97,12 @@ fun TurnosScreen(
     )
     val montoFinal = if (descuentoAplicaHoy) (totalMonto * factorDescuento).toInt() else totalMonto
 
-    // Diálogo de confirmación de turno
     if (viewModel.mostrarDialogoConfirmacion) {
         AlertDialog(
-            onDismissRequest = { viewModel.cerrarDialogoConfirmacion(onConfirmarClick) },
+            onDismissRequest = {
+                // Cierra el diálogo y ejecuta la acción de navegación/confirmación
+                viewModel.cerrarDialogoConfirmacion(onConfirmarClick)
+            },
             containerColor = surfaseCard,
             title = {
                 Text(
@@ -120,10 +133,12 @@ fun TurnosScreen(
         )
     }
 
-    // Diálogo de confirmación de lista de espera
     if (viewModel.mostrarDialogoListaEspera) {
         AlertDialog(
-            onDismissRequest = { viewModel.cerrarDialogoListaEspera(onConfirmarClick) },
+            onDismissRequest = {
+                // Cierra el diálogo de espera y redirige al usuario
+                viewModel.cerrarDialogoListaEspera(onConfirmarClick)
+            },
             containerColor = surfaseCard,
             title = {
                 Text(
@@ -154,7 +169,6 @@ fun TurnosScreen(
         )
     }
 
-    // BottomSheet de Lista de Espera
     if (mostrarListaEspera) {
         val proNombre = viewModel.profesionales
             .find { it.id == viewModel.profesionalSelecionadoId }
@@ -188,9 +202,10 @@ fun TurnosScreen(
             diaInicial = diaActualUi,
             hayHorariosLibresHoy = hayLibres,
             onDismiss = { mostrarListaEspera = false },
-            onReservarAhoraClick = { mostrarListaEspera = false },
+            onReservarAhoraClick = { mostrarListaEspera = false }, // Vuelve a la selección de turnos común
             onConfirmarListaEspera = { fechaCompleta, franjas ->
                 val aplicaEnFecha = promoActiva != null && esDiaValidoPromo(
+                    // Calcula si la promoción aplica para la fecha futura seleccionada
                     diasValidosConfig = promoActiva.diasValidos,
                     fechaCompleta = fechaCompleta
                 )
@@ -199,6 +214,7 @@ fun TurnosScreen(
                 } else {
                     totalMonto
                 }
+                // Registra al usuario en la base de datos de espera
                 viewModel.unirseAListaDeEspera(
                     servicios = servicioSeleccionados,
                     montoTotal = montoParaFechaEspera,
@@ -231,7 +247,7 @@ fun TurnosScreen(
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(surfaseCard)
-                        .clickable { onBackClick() },
+                        .clickable { onBackClick() }, // Navegación hacia atrás
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -344,7 +360,7 @@ fun TurnosScreen(
                                 color = if (esSeleccionado) goldPrimary else surfaseCard,
                                 shape = RoundedCornerShape(16.dp)
                             )
-                            .clickable { viewModel.onProfesionalSelected(pro.id) }
+                            .clickable { viewModel.onProfesionalSelected(pro.id) } // Actualiza disponibilidad según barbero
                             .padding(horizontal = 4.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -433,7 +449,7 @@ fun TurnosScreen(
                             .size(width = 54.dp, height = 65.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (esSeleccionado) goldPrimary else surfaseCard)
-                            .clickable { viewModel.onDiaSelected(dia) },
+                            .clickable { viewModel.onDiaSelected(dia) }, // Cambia los horarios según el día
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -487,7 +503,7 @@ fun TurnosScreen(
                                         else if (!disponible) surfaseCard.copy(alpha = 0.5f)
                                         else surfaseCard
                                     )
-                                    .clickable(enabled = disponible) { viewModel.onHoraSelected(hora) },
+                                    .clickable(enabled = disponible) { viewModel.onHoraSelected(hora) }, // Selecciona hora específica
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -515,7 +531,7 @@ fun TurnosScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(surfaseCard)
-                    .clickable { mostrarListaEspera = true }
+                    .clickable { mostrarListaEspera = true } // Abre el flujo de lista de espera
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -557,6 +573,7 @@ fun TurnosScreen(
             val puedeConfirmar = viewModel.horaSeleccionada != null && servicioSeleccionados.isNotEmpty()
             Button(
                 onClick = {
+                    // Dispara el proceso de guardado del turno en el servidor
                     viewModel.confirmarTurno(
                         servicios = servicioSeleccionados,
                         montoTotal = montoFinal

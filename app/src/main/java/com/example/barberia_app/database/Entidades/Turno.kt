@@ -5,6 +5,9 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 
+/**
+ * Representa la entidad de la tabla "turnos" en la base de datos, almacenando las citas programadas.
+ */
 @Entity(tableName = "turnos",
     foreignKeys = [
         ForeignKey(
@@ -28,5 +31,5 @@ data class Turno(
     @ColumnInfo(name = "hora") val hora: String,
     @ColumnInfo(name = "servicios_descripcion") val serviciosResumen: String,
     @ColumnInfo(name = "monto_total") val montoTotal: Int,
-    @ColumnInfo(name = "estado") val estado: String = "Confirmado"
+    @ColumnInfo(name = "estado") val estado: String = "Confirmado" // Valores: Confirmado, Finalizado, Cancelado
 )
