@@ -12,6 +12,12 @@ import com.example.barberia_app.remote.RetrofitClient
 import com.example.barberia_app.remote.model.UsuarioDto
 import kotlinx.coroutines.launch
 
+/**
+ * ViewModel encargado de gestionar el perfil del usuario, su historial de turnos
+ * y la lógica de fidelización dentro de la aplicación.
+ *
+ * @param application La instancia de la aplicación.
+ */
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
     private val apiService = RetrofitClient.apiService
 
@@ -42,15 +48,18 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     val inicialUsuario: String
         get() = nombreUsuario.firstOrNull()?.uppercase() ?: "U"
 
-    // Criterio real: 3 o más turnos confirmados/completados (no cancelados)
+    // Filtra los turnos que no han sido cancelados para el conteo de beneficios
     val turnosValidosCount: Int
         get() = listaTurnos.count { !it.estado.equals("Cancelado", ignoreCase = true) }
 
+    // Define si el usuario aplica a la categoría de cliente frecuente (3 o más turnos)
     val esClienteFrecuente: Boolean
         get() = turnosValidosCount >= 3
 
+    // Determina el texto descriptivo según el volumen de turnos válidos
     val etiquetaCategoriaCliente: String
         get() = when {
+            // Criterio para cliente frecuente, regular o nuevo
             turnosValidosCount >= 3 -> "Cliente Frecuente"
             turnosValidosCount >= 1 -> "Cliente Regular ($turnosValidosCount/3)"
             else -> "Cliente Nuevo"
@@ -60,15 +69,21 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         cargarDatosPerfil()
     }
 
+    /**
+     * Recupera la información del usuario desde la sesión y consulta la API para
+     * obtener el historial de turnos y la lista de barberos.
+     */
     fun cargarDatosPerfil() {
         val usuario = SesionManager.usuarioActual
         if (usuario != null) {
+            // Sincroniza los datos básicos del usuario desde la sesión local
             nombreUsuario = "${usuario.nombre} ${usuario.apellido}".trim()
             emailUsuario = usuario.email
             telefono = usuario.telefono
 
             viewModelScope.launch {
                 try {
+                    // Mapea los nombres de barberos para facilitar la visualización en la lista de turnos
                     val barberos = apiService.getBarberos()
                     nombresBarberos = barberos.associate { it.id to it.nombre }
 
@@ -81,6 +96,16 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Envía una solicitud de actualización de los datos del usuario al servidor.
+     *
+     * @param nuevoNombre El nombre actualizado.
+     * @param nuevoApellido El apellido actualizado.
+     * @param nuevoEmail El correo electrónico actualizado.
+     * @param nuevoTelefono El número de contacto actualizado.
+     * @param nuevaPassword La nueva contraseña (opcional).
+     * @param onSuccess Callback que se ejecuta tras una actualización exitosa.
+     */
     fun actualizarDatosPersonales(
         nuevoNombre: String,
         nuevoApellido: String,
@@ -90,6 +115,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         onSuccess: () -> Unit
     ) {
         val usuarioActual = SesionManager.usuarioActual ?: return
+        // Validación de campos obligatorios antes de realizar la petición
         if (nuevoNombre.isBlank() || nuevoApellido.isBlank() || nuevoEmail.isBlank() || nuevoTelefono.isBlank()) {
             mensajePerfil = "Completá todos los campos obligatorios."
             return
@@ -99,6 +125,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             guardandoDatos = true
             mensajePerfil = null
             try {
+                // Si la contraseña está vacía, se envía como nula para no sobreescribirla en el backend
                 val passwordFinal = nuevaPassword.trim().ifBlank { null }
                 val dtoActualizado = UsuarioDto(
                     id = usuarioActual.idUsuarios,
@@ -111,6 +138,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
                 val respuesta = apiService.updateUser(usuarioActual.idUsuarios, dtoActualizado)
 
+                // Actualiza la sesión global con la respuesta del servidor
                 SesionManager.usuarioActual = usuarioActual.copy(
                     nombre = respuesta.nombre,
                     apellido = respuesta.apellido,
@@ -132,14 +160,27 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Elimina el mensaje de error o éxito actual en la interfaz de perfil.
+     */
     fun limpiarMensaje() {
         mensajePerfil = null
     }
 
+    /**
+     * Cambia el estado de preferencia para recibir recordatorios por WhatsApp.
+     *
+     * @param activo True si se desea activar, false en caso contrario.
+     */
     fun toggleRecordatorios(activo: Boolean) {
         recordatoriosWhatsApp = activo
     }
 
+    /**
+     * Solicita la cancelación de un turno específico y refresca el perfil.
+     *
+     * @param turno El objeto [Turno] que se desea cancelar.
+     */
     fun cancelarTurno(turno: Turno) {
         viewModelScope.launch {
             try {
@@ -151,6 +192,11 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Cierra la sesión del usuario actual y ejecuta la navegación de salida.
+     *
+     * @param onLogout Callback para navegar a la pantalla de Login.
+     */
     fun cerrarSesion(onLogout: () -> Unit) {
         SesionManager.cerrarSesion()
         onLogout()

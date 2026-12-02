@@ -12,44 +12,78 @@ import kotlinx.coroutines.launch
 import android.util.Patterns
 import com.example.barberia_app.remote.RetrofitClient
 
-class LoginViewModel(application: Application) : AndroidViewModel(application){//LoginViewModel hereda de AndroidViewModel
-private val apiService = RetrofitClient.apiService
-    var email by mutableStateOf("") //estado donde se va a guardar el correo
-        private set //con esto solo el ViewModel puede modificarlo, si la pantalla quiere modificarlo debe llamar a onEmailChange()
+/**
+ * ViewModel encargado de gestionar la lógica de negocio y el estado de la pantalla de inicio de sesión.
+ * Proporciona validación de datos, manejo de errores y persistencia de sesión.
+ *
+ * @param application Referencia a la aplicación para acceder a recursos y base de datos local.
+ */
+class LoginViewModel(application: Application) : AndroidViewModel(application) {
+    private val apiService = RetrofitClient.apiService
+
+    /** Correo electrónico ingresado por el usuario. */
+    var email by mutableStateOf("")
+        private set
+
+    /** Mensaje de error relacionado con el formato o presencia del correo electrónico. */
     var emailError by mutableStateOf<String?>(null)
         private set
+
+    /** Contraseña ingresada por el usuario. */
     var password by mutableStateOf("")
         private set
+
+    /** Mensaje de error relacionado con la presencia de la contraseña. */
     var passwordError by mutableStateOf<String?>(null)
         private set
 
-    var isPasswordVisible by mutableStateOf(false) //indica si la contraseña se va a mostrar o no
+    /** Define si el texto de la contraseña debe mostrarse o enmascararse. */
+    var isPasswordVisible by mutableStateOf(false)
         private set
+
+    /** Mensaje de error general proveniente del servidor o de la conexión. */
     var errorMessage by mutableStateOf<String?>(null)
         private set
-    val isLoginEnabled: Boolean //funcion para devolver los valores si no están vacíos
+
+    /** Determina si el botón de inicio de sesión debe estar habilitado basándose en la presencia de datos. */
+    val isLoginEnabled: Boolean
         get() = email.isNotBlank() && password.isNotBlank()
 
+    /** Estado que define si se debe guardar la información del usuario en la base de datos local. */
     var recordarSesion by mutableStateOf(false)
 
-    fun onEmailChange(newEmail: String){ //funcion puente entre la pantalla y el ViewModel, sirve para cambiar el contenido de la variable
+    /**
+     * Actualiza el valor del correo electrónico y reinicia los mensajes de error asociados.
+     *
+     * @param newEmail El nuevo texto del correo a asignar.
+     */
+    fun onEmailChange(newEmail: String){
         email = newEmail
         emailError = null
         errorMessage = null
     }
 
+    /**
+     * Actualiza el valor de la contraseña y reinicia los mensajes de error asociados.
+     *
+     * @param newPassword El nuevo texto de la contraseña a asignar.
+     */
     fun onPasswordChange(newPassword: String){
         password = newPassword
         passwordError = null
         errorMessage = null
     }
 
-    fun togglePasswordVisible(){ //invierte el valor del "ojo" de la contraseña
+    /**
+     * Invierte el estado de visibilidad de la contraseña.
+     */
+    fun togglePasswordVisible(){
         isPasswordVisible = !isPasswordVisible
     }
 
     private fun validarCampos(): Boolean {
         var esValido = true
+        // Valida que el correo no esté vacío y cumpla con el formato estándar de email
         if (email.isBlank()) {
             emailError = "El correo electrónico es obligatorio"
             esValido = false
@@ -58,6 +92,7 @@ private val apiService = RetrofitClient.apiService
             esValido = false
         }
 
+        // Valida que la contraseña no sea un campo en blanco
         if (password.isBlank()) {
             passwordError = "La contraseña es obligatoria"
             esValido = false

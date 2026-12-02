@@ -19,6 +19,11 @@ import java.util.Locale
 import com.example.barberia_app.components.NotificationHelper
 import com.example.barberia_app.remote.model.ListaEsperaDto
 
+/**
+ * ViewModel encargado de gestionar la lógica de reserva de turnos, disponibilidad de profesionales
+ * y la lista de espera de la aplicación.
+ * @param application La instancia de la aplicación para acceder a recursos y contexto.
+ */
 class TurnosViewModel(application: Application) : AndroidViewModel(application) {
     private val apiService = RetrofitClient.apiService
 
@@ -67,11 +72,13 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
         val formatoMesAnio = SimpleDateFormat("MMMM yyyy", localeEs)
 
         while (listaDias.size < cantidadDias) {
+            // Se omiten los domingos de la lista de días disponibles
             if (calendario.get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY) {
                 val diaCortoSinPunto = formatoDiaCorto.format(calendario.time)
                     .replace(".", "")
                     .uppercase(localeEs)
                 val diaCapitalizado = diaCortoSinPunto.lowercase(localeEs)
+                    // Capitalización de la primera letra para presentación visual
                     .replaceFirstChar { it.titlecase(localeEs) }
 
                 val numero = formatoNumero.format(calendario.time)
@@ -93,6 +100,9 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
         return listaDias
     }
 
+    /**
+     * Obtiene la lista de barberos desde el servidor y actualiza el estado de profesionales.
+     */
     fun cargarBarberosYDisponibilidad() {
         viewModelScope.launch {
             try {
@@ -100,6 +110,7 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
                 val listaMapeada = mutableListOf(
                     ProfesionalModel("0", "Cualquiera", "Disponible", "★", esCualquiera = true)
                 )
+                // Mapeo de DTO de API a modelo de vista
                 listaMapeada.addAll(
                     barberosApi.map { b ->
                         ProfesionalModel(
@@ -118,6 +129,10 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Consulta los turnos ocupados en el servidor y cruza los datos con los horarios base
+     * para determinar qué franjas horarias están libres.
+     */
     fun actualizarHorariosDisponibles() {
         viewModelScope.launch {
             try {
@@ -137,6 +152,7 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
                     val barberosReales = profesionales.filter { !it.esCualquiera }
                     horariosBase.filter { hora ->
                         val hayTurnoGeneral = turnosOcupados.any { it.barberoId == null && it.hora == hora }
+                        // Si se selecciona "Cualquiera", el horario está ocupado solo si todos los barberos están llenos o hay un bloqueo general
                         val todosBarberosOcupados = barberosReales.isNotEmpty() && barberosReales.all { barbero ->
                             val bId = barbero.id.toIntOrNull() ?: 0
                             turnosOcupados.any { it.barberoId == bId && it.hora == hora }
@@ -159,20 +175,37 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Actualiza el profesional seleccionado y recalcula la disponibilidad horaria.
+     * @param id Identificador del profesional seleccionado.
+     */
     fun onProfesionalSelected(id: String) {
         profesionalSelecionadoId = id
         actualizarHorariosDisponibles()
     }
 
+    /**
+     * Actualiza el día seleccionado y recalcula la disponibilidad horaria.
+     * @param dia Modelo del día seleccionado.
+     */
     fun onDiaSelected(dia: DiaModel) {
         diaSeleccionado = dia
         actualizarHorariosDisponibles()
     }
 
+    /**
+     * Actualiza la hora seleccionada para el turno.
+     * @param hora Cadena que representa la hora (ej: "09:30").
+     */
     fun onHoraSelected(hora: String) {
         horaSeleccionada = hora
     }
 
+    /**
+     * Envía la solicitud de reserva de turno al servidor.
+     * @param servicios Lista de servicios seleccionados por el usuario.
+     * @param montoTotal Costo total de los servicios seleccionados.
+     */
     fun confirmarTurno(
         servicios: List<ServicioModel>,
         montoTotal: Int
@@ -207,17 +240,28 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Cierra el diálogo de éxito tras confirmar un turno.
+     * @param onTurnoConfirmado Callback a ejecutar al cerrar el diálogo.
+     */
     fun cerrarDialogoConfirmacion(onTurnoConfirmado: () -> Unit) {
         mostrarDialogoConfirmacion = false
         onTurnoConfirmado()
     }
 
+    // Estado para controlar la visibilidad del diálogo de lista de espera
     var mostrarDialogoListaEspera by mutableStateOf(false)
         private set
 
+    // Resumen del registro exitoso en lista de espera
     var resumenListaEspera by mutableStateOf("")
         private set
 
+    /**
+     * Registra al usuario en la lista de espera para un día y rango horario específicos.
+     * @param servicios Servicios que el usuario desea realizarse.
+     * @param montoTotal Monto estimado.
+     */
     fun unirseAListaDeEspera(
         servicios: List<ServicioModel>,
         montoTotal: Int,
@@ -252,11 +296,19 @@ class TurnosViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Cierra el diálogo de lista de espera.
+     * @param onConfirmado Callback a ejecutar al cerrar el diálogo.
+     */
     fun cerrarDialogoListaEspera(onConfirmado: () -> Unit) {
         mostrarDialogoListaEspera = false
         onConfirmado()
     }
 
+    /**
+     * Verifica si existen solicitudes en lista de espera cuyo estado haya cambiado a "TURNO_LIBERADO"
+     * y dispara notificaciones locales.
+     */
     fun verificarTurnosLiberadosEnEspera() {
         val emailUsuario = SesionManager.usuarioActual?.email ?: return
 
